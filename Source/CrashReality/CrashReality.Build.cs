@@ -9,7 +9,8 @@ public class CrashReality : ModuleRules
         {
             "Core", "CoreUObject", "Engine", "InputCore",
             "EnhancedInput", "ChaosVehicles", "ChaosVehiclesCore",
-            "PhysicsCore", "ProceduralMeshComponent", "Niagara"
+            "PhysicsCore", "ProceduralMeshComponent", "Niagara",
+            "GeometryCollectionEngine"
         });
     }
 }
