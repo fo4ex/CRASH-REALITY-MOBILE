@@ -1,19 +1,23 @@
 # CRASH REALITY MOBILE — Godot 4 port
 
-This directory starts a parallel Godot 4 project; the original Unreal project is retained unchanged.
+This is a parallel Godot project; the Unreal source remains preserved in the repository.
 
-## Current prototype
-- Godot 4 project configuration using the mobile-compatible Compatibility renderer.
-- RigidBody3D vehicle prototype with acceleration, steering torque, braking and impact detection.
-- Prototype visual damage state and repair reset.
-- Follow camera and a simple test barrier.
+## Included prototype systems
+- Godot 4 project configured for the mobile Compatibility renderer.
+- VehicleBody3D + VehicleWheel3D suspension/traction architecture.
+- Touch-screen control script (left steering region, right throttle/brake regions).
+- Impact health and visible prototype panel displacement.
+- Reusable destructible rigid-body prop script with authored fragment support.
+- Reusable glass state controller (intact/cracked/shattered) with authored shards.
+- Reusable detachable-part script.
+- Follow camera and test course.
 
-## Important limitations
-This is a foundation, not an Unreal/BeamNG-equivalent finished game. The current vehicle uses a rigid-body approximation, not a four-wheel suspension simulation. Visual damage currently offsets a single body mesh; it is not true mesh deformation and does not update collision geometry. No final vehicle art, authored fracture assets, audio, touch UI, or Android export/signing configuration is included yet.
+## Not yet a finished game
+These scripts are initial implementation foundations and have not been compiled or run in the Godot editor in this environment. The current car scene, art, and damage visuals still require integration and validation. The damage displacement is not true mesh vertex deformation; glass and fragments require authored meshes; the car requires wheel nodes and tuning. No APK is produced by these source commits.
 
-## Next implementation stages
-1. Replace the single-body approximation with a four-wheel raycast vehicle and suspension.
-2. Add panel-specific deformable mesh data and collision refresh strategy.
-3. Add detachable parts, glass states, debris and breakable props.
-4. Add touch controls, camera modes, menus and course selection.
-5. Profile on real Android hardware and configure a reproducible Android export pipeline.
+## Remaining integration work
+- Add four wheel nodes and tune suspension, tire friction, steering and engine values.
+- Wire touch controls into the main scene and test multi-touch on Android.
+- Add deformable mesh data, per-panel collision updates, vehicle parts and glass assets.
+- Build courses, UI, audio, graphics presets, save/settings and Android export/signing.
+- Run Godot headless validation and export/debug on real Android hardware.
