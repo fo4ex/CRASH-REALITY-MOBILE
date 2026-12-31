@@ -1,10 +1,18 @@
-extends VehicleBody3D
+extends RigidBody3D
 class_name CRVehicle
 
-@export var engine_power := 1150.0
-@export var brake_power := 38.0
-@export var max_steering := 0.48
-@export var steering_response := 3.5
+@export var engine_force := 10500.0
+@export var brake_force := 14500.0
+@export var max_speed := 58.0
+@export var steering_limit := 0.52
+@export var steering_response := 2.8
+@export var suspension_rest_length := 0.32
+@export var suspension_travel := 0.22
+@export var wheel_radius := 0.38
+@export var suspension_stiffness := 35000.0
+@export var suspension_damping := 4200.0
+@export var tire_grip := 2.8
+@export var lateral_stiffness := 8500.0
 @export var impact_threshold := 6.0
 @export var body_health := 100.0
 
@@ -13,33 +21,88 @@ var steer_input := 0.0
 var braking := false
 var impact_events := 0
 var damaged_panels: Dictionary = {}
+var _steering_angle := 0.0
 var _last_impact_ms := 0
+var _base_mesh: Mesh
 
 @onready var body_mesh: MeshInstance3D = $BodyMesh
 @onready var damage_label: Label3D = $DamageLabel
+@onready var wheel_rays: Array[RayCast3D] = [
+	$WheelFL, $WheelFR, $WheelRL, $WheelRR
+]
+@onready var wheel_visuals: Array[Node3D] = [
+	$WheelFL/VisualWheel, $WheelFR/VisualWheel,
+	$WheelRL/VisualWheel, $WheelRR/VisualWheel
+]
 
 func _ready() -> void:
 	contact_monitor = true
 	max_contacts_reported = 16
+	continuous_cd = true
+	_base_mesh = body_mesh.mesh
 	body_entered.connect(_on_body_entered)
+	for ray in wheel_rays:
+		ray.enabled = true
+		ray.target_position = Vector3.DOWN * (wheel_radius + suspension_rest_length + suspension_travel)
+		 ray_collision_mask = 1
 	_update_hud()
 
-func set_controls(accel: float, steering: float, brake: bool) -> void:
+func set_controls(accel: float, steering_value: float, brake_value: bool) -> void:
 	throttle = clampf(accel, -1.0, 1.0)
-	steer_input = clampf(steering, -1.0, 1.0)
-	braking = brake
+	steer_input = clampf(steering_value, -1.0, 1.0)
+	braking = brake_value
 
 func _physics_process(delta: float) -> void:
-	engine_force = throttle * engine_power
-	brake = brake_power if braking else 0.0
-	steering = move_toward(steering, -steer_input * max_steering, steering_response * delta)
-	_update_wheel_grip()
+	_steering_angle = move_toward(_steering_angle, -steer_input * steering_limit, steering_response * delta)
+	var forward := -global_transform.basis.z.normalized()
+	var speed := linear_velocity.dot(forward)
+	var wheel_drive_count := 4.0
+	var drive_per_wheel := engine_force * throttle / wheel_drive_count
+	var brake_per_wheel := brake_force / wheel_drive_count
+	var up_axis := global_transform.basis.y.normalized()
+	var right_axis := global_transform.basis.x.normalized()
 
-func _update_wheel_grip() -> void:
-	var damage_factor := clampf(body_health / 100.0, 0.25, 1.0)
-	for wheel in get_children():
-		if wheel is VehicleWheel3D:
-			wheel.wheel_friction_slip = 3.0 * damage_factor
+	for index in range(wheel_rays.size()):
+		var ray := wheel_rays[index]
+		ray.force_raycast_update()
+		var visual := wheel_visuals[index]
+		var suspension_length := suspension_rest_length + suspension_travel
+		if ray.is_colliding():
+			var hit_point := ray.get_collision_point()
+			var hit_normal := ray.get_collision_normal().normalized()
+			var ray_origin := ray.global_position
+			var hit_distance := ray_origin.distance_to(hit_point)
+			suspension_length = clampf(hit_distance - wheel_radius, 0.0, suspension_rest_length + suspension_travel)
+			var compression := clampf(suspension_rest_length - suspension_length, 0.0, suspension_travel)
+			var offset := hit_point - global_position
+			var point_velocity := linear_velocity + angular_velocity.cross(offset)
+			var suspension_velocity := -point_velocity.dot(up_axis)
+			var spring_force := maxf(0.0, suspension_stiffness * compression + suspension_damping * suspension_velocity)
+			spring_force = minf(spring_force, 55000.0)
+			var normal_force := maxf(0.0, spring_force * maxf(0.35, hit_normal.dot(up_axis)))
+			var tire_right := (right_axis - hit_normal * right_axis.dot(hit_normal)).normalized()
+			var tire_forward := (forward - hit_normal * forward.dot(hit_normal)).normalized()
+			var lateral_speed := point_velocity.dot(tire_right)
+			var forward_speed := point_velocity.dot(tire_forward)
+			var lateral_force := -lateral_speed * lateral_stiffness
+			var longitudinal_force := drive_per_wheel
+			if braking:
+				longitudinal_force -= signf(forward_speed) * minf(brake_per_wheel, absf(forward_speed) * 900.0)
+			else:
+				longitudinal_force -= forward_speed * 18.0
+			var tire_force := tire_right * lateral_force + tire_forward * longitudinal_force
+			tire_force = tire_force.limit_length(normal_force * tire_grip)
+			apply_force(up_axis * spring_force + tire_force, offset)
+		visual.position.y = -suspension_length
+		visual.rotation.z = _steering_angle if index < 2 else 0.0
+		visual.rotate_object_local(Vector3.RIGHT, -speed * delta / maxf(wheel_radius, 0.1))
+		if body_health < 70.0:
+			ray.set_collision_mask_value(1, true)
+
+	if absf(speed) > max_speed:
+		apply_central_force(-forward * signf(speed) * (absf(speed) - max_speed) * mass * 3.0)
+	apply_central_force(-linear_velocity * 1.8)
+	apply_torque(-angular_velocity * 70.0)
 
 func _on_body_entered(other: Node) -> void:
 	var now := Time.get_ticks_msec()
@@ -47,38 +110,81 @@ func _on_body_entered(other: Node) -> void:
 		return
 	_last_impact_ms = now
 	var impact_speed := linear_velocity.length()
+	if other is RigidBody3D:
+		impact_speed = maxf(impact_speed, other.linear_velocity.length())
 	if impact_speed < impact_threshold:
 		return
 	impact_events += 1
-	var severity := clampf((impact_speed - impact_threshold) / 30.0, 0.04, 0.7)
-	body_health = maxf(0.0, body_health - severity * 22.0)
+	var severity := clampf((impact_speed - impact_threshold) / 30.0, 0.04, 0.75)
+	body_health = maxf(0.0, body_health - severity * 21.0)
 	_apply_visual_damage(severity)
 	_update_hud()
 	if other is RigidBody3D:
-		other.apply_central_impulse(linear_velocity * other.mass * 0.08)
+		other.apply_central_impulse(linear_velocity * other.mass * 0.07)
 
 func _apply_visual_damage(severity: float) -> void:
-	var panel := ["front", "rear", "left", "right"][(impact_events - 1) % 4]
+	var local_motion := global_transform.basis.inverse() * linear_velocity.normalized()
+	var panel := "front" if absf(local_motion.z) > absf(local_motion.x) and local_motion.z < 0.0 else "rear" if absf(local_motion.z) > absf(local_motion.x) else "left" if local_motion.x < 0.0 else "right"
 	damaged_panels[panel] = minf(1.0, float(damaged_panels.get(panel, 0.0)) + severity)
-	var amount: float = damaged_panels[panel]
-	# Visible prototype panel displacement; true vertex-level deformation is a later asset pipeline.
-	if panel == "front":
-		body_mesh.position.z = minf(0.55, amount * 0.75)
-	elif panel == "rear":
-		body_mesh.position.z = -minf(0.55, amount * 0.75)
-	elif panel == "left":
-		body_mesh.position.x = minf(0.28, amount * 0.4)
-	else:
-		body_mesh.position.x = -minf(0.28, amount * 0.4)
+	var impact_point := Vector3(local_motion.x * 0.82, 0.12, local_motion.z * 1.78)
+	var inward := -local_motion.normalized()
+	_deform_body(impact_point, inward, 1.05, 0.46 * severity)
+	_update_hud()
+
+func _deform_body(center: Vector3, inward: Vector3, radius: float, depth: float) -> void:
+	if not (_base_mesh is ArrayMesh or _base_mesh is PrimitiveMesh):
+		return
+	var source := body_mesh.mesh
+	var deformed := ArrayMesh.new()
+	for surface_index in range(source.get_surface_count()):
+		var arrays: Array = source.surface_get_arrays(surface_index)
+		var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		if vertices.is_empty():
+			continue
+		for i in range(vertices.size()):
+			var distance := vertices[i].distance_to(center)
+			if distance < radius:
+				var falloff := pow(1.0 - distance / radius, 2.0)
+				vertices[i] += inward * depth * falloff
+		arrays[Mesh.ARRAY_VERTEX] = vertices
+		var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+		var normals := PackedVector3Array()
+		normals.resize(vertices.size())
+		if indices.size() > 0:
+			for t in range(0, indices.size() - 2, 3):
+				var a := indices[t]
+				var b := indices[t + 1]
+				var c := indices[t + 2]
+				var n := (vertices[b] - vertices[a]).cross(vertices[c] - vertices[a]).normalized()
+				normals[a] += n
+				normals[b] += n
+				normals[c] += n
+		else:
+			for t in range(0, vertices.size() - 2, 3):
+				var n := (vertices[t + 1] - vertices[t]).cross(vertices[t + 2] - vertices[t]).normalized()
+				normals[t] = n
+				normals[t + 1] = n
+				normals[t + 2] = n
+		for i in range(normals.size()):
+			normals[i] = normals[i].normalized()
+		arrays[Mesh.ARRAY_NORMAL] = normals
+		deformed.add_surface_from_arrays(source.surface_get_primitive_type(surface_index), arrays)
+		var material := source.surface_get_material(surface_index)
+		if material:
+			deformed.surface_set_material(surface_index, material)
+	body_mesh.mesh = deformed
 
 func repair() -> void:
 	body_health = 100.0
 	impact_events = 0
 	damaged_panels.clear()
-	body_mesh.position = Vector3(0, 0.72, 0)
-	_update_wheel_grip()
+	body_mesh.mesh = _base_mesh
+	body_mesh.position = Vector3(0, 0.22, 0)
 	_update_hud()
+
+func get_speed_kmh() -> int:
+	return roundi(linear_velocity.length() * 3.6)
 
 func _update_hud() -> void:
 	if is_instance_valid(damage_label):
-		damage_label.text = "BODY %d%%  |  HITS %d" % [roundi(body_health), impact_events]
+		damage_label.text = "BODY %d%%  |  HITS %d  |  %d km/h" % [roundi(body_health), impact_events, get_speed_kmh()]
