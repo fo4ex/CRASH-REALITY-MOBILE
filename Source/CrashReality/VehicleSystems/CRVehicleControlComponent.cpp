@@ -1,6 +1,7 @@
 #include "CRVehicleControlComponent.h"
 
 #include "ChaosWheeledVehicleMovementComponent.h"
+#include "CRVehicleHandlingDamageComponent.h"
 
 UCRVehicleControlComponent::UCRVehicleControlComponent()
 {
@@ -11,11 +12,15 @@ void UCRVehicleControlComponent::BeginPlay()
 {
     Super::BeginPlay();
 
-    if (!VehicleMovement)
+    AActor* Owner = GetOwner();
+    if (Owner && !VehicleMovement)
     {
-        VehicleMovement = GetOwner()
-            ? GetOwner()->FindComponentByClass<UChaosWheeledVehicleMovementComponent>()
-            : nullptr;
+        VehicleMovement = Owner->FindComponentByClass<UChaosWheeledVehicleMovementComponent>();
+    }
+
+    if (Owner && !HandlingDamage)
+    {
+        HandlingDamage = Owner->FindComponentByClass<UCRVehicleHandlingDamageComponent>();
     }
 }
 
@@ -27,10 +32,21 @@ float UCRVehicleControlComponent::NormalizeAxis(float Value, float DeadZone) con
 
 void UCRVehicleControlComponent::SetDriveInput(float Value)
 {
-    if (VehicleMovement)
+    if (!VehicleMovement)
     {
-        VehicleMovement->SetThrottleInput(FMath::Clamp(Value, 0.0f, 1.0f));
+        return;
     }
+
+    float EffectiveThrottle = FMath::Clamp(Value, 0.0f, 1.0f);
+    if (bApplyHandlingDamageToInputs && HandlingDamage)
+    {
+        const float TireHealth = HandlingDamage->GetAverageTireHealth01();
+        const float DamageScale = FMath::Lerp(
+            1.0f, TireHealth, FMath::Clamp(TireDamageThrottleInfluence, 0.0f, 1.0f));
+        EffectiveThrottle *= DamageScale;
+    }
+
+    VehicleMovement->SetThrottleInput(EffectiveThrottle);
 }
 
 void UCRVehicleControlComponent::SetBrakeInput(float Value)
@@ -43,10 +59,27 @@ void UCRVehicleControlComponent::SetBrakeInput(float Value)
 
 void UCRVehicleControlComponent::SetSteeringInput(float Value)
 {
-    if (VehicleMovement)
+    if (!VehicleMovement)
     {
-        VehicleMovement->SetSteeringInput(NormalizeAxis(Value, SteeringDeadZone));
+        return;
     }
+
+    float EffectiveSteering = FMath::Clamp(Value, -1.0f, 1.0f);
+    if (bApplyHandlingDamageToInputs && HandlingDamage)
+    {
+        const float SteeringHealth = HandlingDamage->GetAverageSteeringHealth01();
+        const float SuspensionHealth = HandlingDamage->GetAverageSuspensionHealth01();
+
+        const float SteeringScale = FMath::Lerp(
+            1.0f, SteeringHealth, FMath::Clamp(SteeringDamageInfluence, 0.0f, 1.0f));
+        const float SuspensionScale = FMath::Lerp(
+            1.0f, SuspensionHealth,
+            FMath::Clamp(SuspensionDamageSteeringInfluence, 0.0f, 1.0f));
+
+        EffectiveSteering *= SteeringScale * SuspensionScale;
+    }
+
+    VehicleMovement->SetSteeringInput(NormalizeAxis(EffectiveSteering, SteeringDeadZone));
 }
 
 void UCRVehicleControlComponent::SetHandbrakeInput(float Value)
