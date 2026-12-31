@@ -37,6 +37,7 @@ void UCRGlassDamageComponent::BeginPlay()
 
             ShardPart.OriginalAttachParent = Shard->GetAttachParent();
             ShardPart.OriginalRelativeTransform = Shard->GetRelativeTransform();
+            ShardPart.OriginalWorldTransform = Shard->GetComponentTransform();
 
             Shard->SetSimulatePhysics(false);
             Shard->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -321,6 +322,10 @@ void UCRGlassDamageComponent::RestorePanelShards(FCRGlassPanel& Panel)
             Shard->AttachToComponent(
                 OriginalParent, FAttachmentTransformRules::KeepWorldTransform);
             Shard->SetRelativeTransform(ShardPart.OriginalRelativeTransform);
+        }
+        else
+        {
+            Shard->SetWorldTransform(ShardPart.OriginalWorldTransform);
         }
 
         Shard->SetVisibility(false, true);
