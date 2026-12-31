@@ -2,9 +2,10 @@
 
 Android vehicle-crash simulation prototype for Unreal Engine 5.4.
 
-## Starter package
+## Current development
 
-Download `CRASH-REALITY-MOBILE-full-devkit.zip` from the repository root and extract it. It contains the C++ prototype, configuration, Android build workflow, physics notes, and six crash-course map specifications.
+The repository now includes a runtime greybox course actor at `Source/CrashReality/Maps/CRTestCourseActor.*`. It can generate six collision-enabled blockout layouts from Unreal's built-in cube mesh. See `Docs/RUNTIME-COURSE-BLOCKOUT.md` for usage and validation notes.
+
 
 ## Important status
 
