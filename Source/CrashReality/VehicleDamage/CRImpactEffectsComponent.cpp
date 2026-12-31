@@ -220,7 +220,7 @@ void UCRImpactEffectsComponent::ApplyEnvironmentImpulse(
 
         AffectedActors.Add(HitActor);
         Primitive->AddRadialImpulse(
-            Origin, Radius, Strength, ERadialImpulseFalloff::RIF_Linear, true);
+            Origin, Radius, Strength, ERadialImpulseFalloff::RIF_Linear, false);
     }
 }
 
