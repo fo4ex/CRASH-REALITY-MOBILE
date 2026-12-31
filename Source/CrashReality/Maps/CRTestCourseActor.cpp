@@ -20,6 +20,10 @@ void ACRTestCourseActor::OnConstruction(const FTransform& Transform)
     Super::OnConstruction(Transform);
     ClearGeneratedPieces();
     BuildCourse();
+    if (HasActorBegunPlay() && EnvironmentDestruction)
+    {
+        EnvironmentDestruction->BindDestructibleTargets();
+    }
 }
 
 void ACRTestCourseActor::ClearGeneratedPieces()
@@ -127,6 +131,10 @@ void ACRTestCourseActor::AddDestructibleBlock(
 
                 if (Fragment)
                 {
+                    Fragment->SetVisibility(false, true);
+                    Fragment->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                    Fragment->SetSimulatePhysics(false);
+
                     FCREnvironmentFragment FragmentEntry;
                     FragmentEntry.Component = Fragment;
                     Target.Fragments.Add(FragmentEntry);
