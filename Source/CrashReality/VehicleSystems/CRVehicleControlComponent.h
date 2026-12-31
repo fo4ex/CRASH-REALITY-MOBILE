@@ -47,7 +47,7 @@ protected:
     TObjectPtr<UCRVehicleHandlingDamageComponent> HandlingDamage;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Vehicle Control")
-    bool bApplyHandlingDamageToInputs = true;
+    bool bApplyHandlingDamageToInputs = false;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Vehicle Control",
         meta=(ClampMin="0.0", ClampMax="1.0"))
