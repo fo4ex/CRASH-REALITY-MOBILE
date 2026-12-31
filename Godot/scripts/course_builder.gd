@@ -31,6 +31,7 @@ func _build_course() -> void:
 	add_child(_generated)
 	_add_box("Ground", Vector3(0,-0.5,0), Vector3(180,1,180), Color(0.20,0.23,0.25))
 	_add_boundaries()
+	_build_road_surface()
 	match course_index:
 		0: _build_lab()
 		1: _build_construction()
@@ -40,6 +41,19 @@ func _build_course() -> void:
 		5: _build_city()
 	_add_destructible_crate(Vector3(10,0.9,-8), Vector3(2.4,1.8,2.4))
 	_add_destructible_crate(Vector3(-14,0.7,24), Vector3(2.0,1.4,2.0))
+
+
+func _build_road_surface() -> void:
+	_add_box("MainAsphaltRoad", Vector3(0, 0.035, 0), Vector3(15.5, 0.12, 148), Color(0.075, 0.085, 0.095))
+	_add_box("RoadEdgeLeft", Vector3(-7.35, 0.105, 0), Vector3(0.16, 0.025, 146), Color(0.82, 0.82, 0.76))
+	_add_box("RoadEdgeRight", Vector3(7.35, 0.105, 0), Vector3(0.16, 0.025, 146), Color(0.82, 0.82, 0.76))
+	for i in range(18):
+		var z := -68.0 + float(i) * 8.0
+		_add_box("CenterLaneMark", Vector3(0, 0.112, z), Vector3(0.18, 0.025, 4.0), Color(0.94, 0.88, 0.58))
+	for side in [-1.0, 1.0]:
+		for i in range(8):
+			var z := -56.0 + float(i) * 16.0
+			_add_box("RoadReflector", Vector3(side * 8.2, 0.28, z), Vector3(0.22, 0.56, 0.22), Color(0.9, 0.72, 0.22))
 
 func _add_boundaries() -> void:
 	var wall_color := Color(0.36,0.39,0.42)
