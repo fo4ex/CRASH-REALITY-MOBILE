@@ -13,7 +13,7 @@
 7. Optionally assign a Niagara `BreakEffect` and `BreakSound`.
 8. Bind `OnTargetChanged` to score, HUD, mission logic or additional effects.
 
-The component initializes intact targets at their configured maximum health, remembers the parent and original transforms of every fragment at BeginPlay, then hides those fragments and disables their collision until the prop is destroyed.
+The component initializes intact targets at their configured maximum health, remembers the parent and original transforms of every fragment at BeginPlay, then hides those fragments and disables their collision until the prop is destroyed. It enables hit notifications on each main prop component. If a swept hit reports zero normal impulse but the contacting component simulates physics, the damage component estimates impact momentum from contact-point velocity and mass.
 
 ## Runtime behavior
 
@@ -32,4 +32,4 @@ Use separate target entries/actors for breakable fence panels, street signs, lig
 
 ## Limitations
 
-This prototype does not automatically fracture arbitrary Static Mesh assets. Each prop and its debris fragments must be authored as separate primitive components with suitable simple collision. It does not generate Geometry Collection assets, simulate structural crack propagation, or collapse large buildings. Collision response, fragment mass, impulse thresholds, and debris counts require Unreal Engine 5.4 runtime testing and mobile profiling. The repository has not been compiled or tested in Unreal Engine 5.4 in this environment.
+This prototype does not automatically fracture arbitrary Static Mesh assets. Each prop and its debris fragments must be authored as separate primitive components with suitable simple collision. It does not generate Geometry Collection assets, simulate structural crack propagation, or collapse large buildings. The fallback momentum estimate is only a coarse damage proxy, not the actual solver impulse. For custom movement or non-simulating hit sources, call `ApplyImpact` with a calibrated impact magnitude. Collision response, fragment mass, impulse thresholds, and debris counts require Unreal Engine 5.4 runtime testing and mobile profiling. The repository has not been compiled or tested in Unreal Engine 5.4 in this environment.
