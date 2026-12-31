@@ -4,6 +4,8 @@
 #include "GameFramework/Actor.h"
 #include "CRTestCourseActor.generated.h"
 
+class UCREnvironmentDestructionComponent;
+
 UENUM(BlueprintType)
 enum class ECRCourseLayout : uint8
 {
@@ -17,7 +19,7 @@ enum class ECRCourseLayout : uint8
 
 /**
  * Runtime greybox course builder. Creates collision-enabled blockout geometry
- * from Engine basic shapes so designers can test driving before final art.
+ * from Engine basic shapes, including one sample destructible prop per layout.
  */
 UCLASS()
 class CRASHREALITY_API ACRTestCourseActor : public AActor
@@ -32,6 +34,9 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Course", meta=(ClampMin="1.0"))
     float CourseScale = 1.0f;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Crash Reality|Course")
+    TObjectPtr<UCREnvironmentDestructionComponent> EnvironmentDestruction;
 
 protected:
     virtual void OnConstruction(const FTransform& Transform) override;
@@ -48,7 +53,10 @@ private:
 
     void ClearGeneratedPieces();
     UStaticMeshComponent* AddBlock(const FVector& Location, const FVector& Dimensions,
-                                   const FRotator& Rotation, const FName& Name);
+        const FRotator& Rotation, const FName& Name, bool bMovable = false);
+    void AddDestructibleBlock(const FVector& Location, const FVector& Dimensions,
+        const FRotator& Rotation, const FName& Name,
+        float MaximumHealth = 100.0f, float ImpulseForFullDamage = 80000.0f);
     void BuildCourse();
     void AddPerimeter(float HalfX, float HalfY, float WallHeight);
 };
