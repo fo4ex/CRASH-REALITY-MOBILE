@@ -1,6 +1,6 @@
 # Environment destruction prototype
 
-`UCREnvironmentDestructionComponent` adds damageable environment props with health, damage states, pre-authored physics fragments, optional break effects and repair. It is intended for standalone prop actors or environment actors whose breakable pieces are configured in a Blueprint.
+`UCREnvironmentDestructionComponent` adds damageable environment props with health, damage states, pre-authored physics fragments, optional break effects and repair. It is intended for standalone prop actors or environment actors whose breakable pieces are configured in a Blueprint. The runtime greybox course actor also demonstrates it with one sample breakable prop in each of its six layouts.
 
 ## Setup
 
