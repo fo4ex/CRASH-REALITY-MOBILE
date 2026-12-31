@@ -2,27 +2,37 @@
 
 ## Purpose
 
-`UCRVehicleHandlingDamageComponent` tracks damage independently for each configured vehicle corner. Each slot stores tire, suspension and steering health in the 0..1 range and emits Blueprint events. It also exposes average health values consumed by the Chaos control bridge.
+`UCRVehicleHandlingDamageComponent` tracks damage independently for each configured vehicle corner and now applies damage directly to the matching Chaos wheel at runtime: tire damage reduces that wheel's friction multiplier, steering damage reduces its maximum steering angle, and optional suspension damage reduces spring rate, damping and preload.
 
 ## Setup
 
-1. Add `CRVehicleHandlingDamageComponent` to the vehicle Blueprint.
+1. Add a Chaos wheeled vehicle movement component and `CRVehicleHandlingDamageComponent` to the same vehicle actor.
 2. Add four entries to `Corners`, using unique IDs such as `FrontLeft`, `FrontRight`, `RearLeft` and `RearRight`.
-3. Assign the matching wheel collision primitive to each entry.
-4. Set `bSteeringAxle` to true on the two front wheel entries; leave it false on rear entries.
-5. Ensure assigned primitives generate hit events and have collision configured to report blocking impacts.
-6. Add `CRVehicleControlComponent` to the same actor. It discovers the damage component automatically and applies configurable throttle/steering modifiers.
+3. Set `ChaosWheelIndex` to the matching index in the vehicle's Wheel Setups array. Keep the same order used by the Chaos movement component.
+4. Set `bSteeringAxle` to true on the two front wheel entries.
+5. Copy each wheel's normal friction multiplier into `BaseFrictionMultiplier`; the default neutral multiplier is 1.0.
+6. Copy the front wheels' normal maximum steering angles into `BaseMaxSteerAngleDegrees`.
+7. To enable suspension damage for a corner, turn on `bApplySuspensionDamageToChaos` and enter that wheel's normal suspension rate, damping, preload, max raise and max drop. These baseline values are vehicle-specific; do not rely on the sample defaults.
+8. Optionally assign a collision primitive to `WheelCollision` for hit-event-based damage. Blueprints can also call `ApplyImpactToCorner` from a trusted impact calculation.
+9. Tune the minimum friction, spring, damping and steering scales on the component.
+
+## Runtime effects
+
+- Tire health scales the Chaos wheel friction multiplier, reducing the per-wheel tire force limit.
+- Front steering health scales the affected wheel's maximum steering angle.
+- When enabled and configured, suspension health scales spring rate, damping and preload through Chaos suspension parameters.
+- Repair restores the values from the configured per-wheel baselines.
+- The existing control component still applies optional throttle/steering input modifiers as an additional gameplay layer.
 
 ## Runtime API
 
-- `ApplyImpactToCorner(CornerId, ImpactEnergyJoules)` applies an energy-based damage estimate to the selected corner.
+- `ApplyImpactToCorner(CornerId, ImpactEnergyJoules)` applies damage and updates the associated Chaos wheel.
 - `GetCornerDamage` returns normalized tire, suspension and steering damage.
 - `GetAverageTireHealth01` returns average tire health across configured corners.
 - `GetAverageSuspensionHealth01` and `GetAverageSteeringHealth01` return front-axle averages.
-- `ResetCorner` repairs one corner's tracked condition.
-- `ResetAllCorners` repairs all tracked corners.
+- `ResetCorner` and `ResetAllCorners` restore damage health and configured Chaos wheel baselines.
 - `OnCornerDamage` reports the corner ID, three normalized damage values and impact energy.
 
-## Current limitations
+## Limitations
 
-The handling state is not a complete mechanical simulation. The control bridge currently scales requested throttle and steering inputs as an arcade-style response; it does not directly alter Chaos tire friction, wheel slip, suspension travel, wheel alignment, steering-rack geometry or individual wheel torque. The automatic hit estimate uses the wheel primitive's mass and relative contact-point velocity, so it is a coarse proxy and requires calibration. The source has not been compiled or tested in Unreal Engine in this environment.
+This uses Chaos runtime wheel friction, maximum steering-angle and suspension-parameter setters; it is still a game-ready prototype requiring tuning, not a validated tire or suspension engineering model. It does not physically tear tire meshes, bend control arms, change suspension hardpoints, or simulate a broken steering rack. A fully detached or collapsed suspension requires additional geometry, constraints and failure-state handling. Collision energy estimation remains approximate. The code has not yet been compiled or run in Unreal Engine 5.4 in this environment.
