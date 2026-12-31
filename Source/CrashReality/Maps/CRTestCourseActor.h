@@ -5,6 +5,7 @@
 #include "CRTestCourseActor.generated.h"
 
 class UCREnvironmentDestructionComponent;
+class UCRStructuralDestructionComponent;
 
 UENUM(BlueprintType)
 enum class ECRCourseLayout : uint8
@@ -37,6 +38,9 @@ public:
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Crash Reality|Course")
     TObjectPtr<UCREnvironmentDestructionComponent> EnvironmentDestruction;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Crash Reality|Course")
+    TObjectPtr<UCRStructuralDestructionComponent> StructuralDestruction;
 
 protected:
     virtual void OnConstruction(const FTransform& Transform) override;
