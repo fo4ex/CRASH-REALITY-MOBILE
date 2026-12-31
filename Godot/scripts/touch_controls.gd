@@ -52,7 +52,15 @@ func _rebuild_controls() -> void:
 
 func _draw() -> void:
 	var s := get_viewport_rect().size
-	draw_circle(Vector2(s.x * 0.2, s.y * 0.78), 54.0, Color(0.12,0.12,0.12,0.38))
-	draw_circle(Vector2(s.x * 0.2 + _steer * 32.0, s.y * 0.78), 23.0, Color(0.85,0.9,1.0,0.65))
-	draw_rect(Rect2(s.x * 0.78, s.y * 0.66, s.x * 0.16, s.y * 0.25), Color(0.1,0.75,0.3,0.25), true)
-	draw_rect(Rect2(s.x * 0.61, s.y * 0.72, s.x * 0.12, s.y * 0.19), Color(0.9,0.2,0.1,0.25), true)
+	var font := ThemeDB.fallback_font
+	draw_circle(Vector2(s.x * 0.2, s.y * 0.78), 58.0, Color(0.04,0.07,0.11,0.52))
+	draw_circle(Vector2(s.x * 0.2 + _steer * 32.0, s.y * 0.78), 25.0, Color(0.72,0.84,1.0,0.82))
+	draw_string(font, Vector2(s.x * 0.2 - 27.0, s.y * 0.78 + 5.0), "STEER", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color.WHITE)
+	var brake_rect := Rect2(s.x * 0.61, s.y * 0.68, s.x * 0.13, s.y * 0.23)
+	var gas_rect := Rect2(s.x * 0.78, s.y * 0.62, s.x * 0.16, s.y * 0.29)
+	draw_rect(brake_rect, Color(0.65,0.12,0.08,0.52), true)
+	draw_rect(gas_rect, Color(0.08,0.48,0.19,0.52), true)
+	draw_rect(brake_rect, Color(1.0,0.65,0.55,0.8), false, 2.0)
+	draw_rect(gas_rect, Color(0.55,1.0,0.65,0.8), false, 2.0)
+	draw_string(font, brake_rect.position + Vector2(10.0, brake_rect.size.y * 0.56), "BRAKE", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
+	draw_string(font, gas_rect.position + Vector2(18.0, gas_rect.size.y * 0.56), "GAS", HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color.WHITE)
