@@ -48,6 +48,7 @@ func _rebuild_controls() -> void:
 				_brake = true
 	if is_instance_valid(vehicle):
 		vehicle.set_controls(_throttle, _steer, _brake)
+	queue_redraw()
 
 func _draw() -> void:
 	var s := get_viewport_rect().size
