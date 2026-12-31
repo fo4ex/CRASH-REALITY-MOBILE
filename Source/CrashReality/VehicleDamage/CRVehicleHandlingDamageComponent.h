@@ -14,6 +14,10 @@ struct FCRVehicleCornerDamageSlot
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
     FName CornerId = NAME_None;
 
+    // Enable on the front axle corners so steering health is averaged from those wheels only.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
+    bool bSteeringAxle = false;
+
     // Assign the wheel's collision primitive for this corner in the vehicle Blueprint.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
     TObjectPtr<UPrimitiveComponent> WheelCollision = nullptr;
@@ -65,13 +69,21 @@ public:
     UFUNCTION(BlueprintCallable, Category="Crash Reality|Handling")
     void BindWheelCollisionComponents();
 
-    // Can also be called by a Blueprint collision/vehicle event when it has a better impact estimate.
     UFUNCTION(BlueprintCallable, Category="Crash Reality|Handling", meta=(ClampMin="0.0"))
     void ApplyImpactToCorner(FName CornerId, float ImpactEnergyJoules);
 
     UFUNCTION(BlueprintPure, Category="Crash Reality|Handling")
     bool GetCornerDamage(FName CornerId, float& TireDamage01,
         float& SuspensionDamage01, float& SteeringDamage01) const;
+
+    UFUNCTION(BlueprintPure, Category="Crash Reality|Handling")
+    float GetAverageTireHealth01() const;
+
+    UFUNCTION(BlueprintPure, Category="Crash Reality|Handling")
+    float GetAverageSuspensionHealth01() const;
+
+    UFUNCTION(BlueprintPure, Category="Crash Reality|Handling")
+    float GetAverageSteeringHealth01() const;
 
     UFUNCTION(BlueprintCallable, Category="Crash Reality|Handling")
     bool ResetCorner(FName CornerId);
