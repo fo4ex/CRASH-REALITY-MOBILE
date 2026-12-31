@@ -47,7 +47,7 @@ directional_shadow_max_distance = 100.0
 light_energy = 1.15
 
 [node name="Vehicle" type="RigidBody3D" parent="."]
-position = Vector3(0, 0.86, 8)
+position = Vector3(0, 0.72, 8)
 mass = 1250.0
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, -0.18, 0)
