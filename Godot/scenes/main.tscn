@@ -1,111 +1,145 @@
-[gd_scene load_steps=9 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/vehicle.gd" id="1_vehicle"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="2_camera"]
 [ext_resource type="Script" path="res://scripts/touch_controls.gd" id="3_touch"]
+[ext_resource type="Script" path="res://scripts/course_builder.gd" id="4_course"]
+[ext_resource type="Script" path="res://scripts/game_hud.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/detachable_part.gd" id="6_part"]
 
-[sub_resource type="BoxShape3D" id="BoxShape_vehicle"]
-size = Vector3(1.9, 0.75, 4.1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_body"]
+[sub_resource type="BoxShape3D" id="CarBodyShape"]
 size = Vector3(1.85, 0.72, 4.0)
 
-[sub_resource type="BoxMesh" id="BoxMesh_ground"]
-size = Vector3(180, 1, 180)
+[sub_resource type="BoxMesh" id="CarBodyMesh"]
+size = Vector3(1.85, 0.72, 4.0)
 
-[sub_resource type="BoxShape3D" id="BoxShape_ground"]
-size = Vector3(180, 1, 180)
+[sub_resource type="CylinderMesh" id="TireMesh"]
+top_radius = 0.38
+bottom_radius = 0.38
+height = 0.24
+radial_segments = 20
 
-[sub_resource type="BoxMesh" id="BoxMesh_barrier"]
-size = Vector3(16, 1.6, 1)
+[sub_resource type="StandardMaterial3D" id="BodyMaterial"]
+albedo_color = Color(0.055, 0.22, 0.72, 1)
+metallic = 0.48
+roughness = 0.28
 
-[sub_resource type="BoxShape3D" id="BoxShape_barrier"]
-size = Vector3(16, 1.6, 1)
+[sub_resource type="StandardMaterial3D" id="TireMaterial"]
+albedo_color = Color(0.018, 0.02, 0.025, 1)
+roughness = 0.95
+
+[sub_resource type="BoxShape3D" id="BumperShape"]
+size = Vector3(1.8, 0.18, 0.24)
+
+[sub_resource type="BoxMesh" id="BumperMesh"]
+size = Vector3(1.8, 0.18, 0.24)
 
 [node name="Main" type="Node3D"]
 
+[node name="CourseBuilder" type="Node3D" parent="."]
+script = ExtResource("4_course")
+
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
-rotation = Vector3(-0.8, -0.55, 0)
+rotation = Vector3(-0.82, -0.55, 0)
 shadow_enabled = true
+directional_shadow_max_distance = 100.0
+light_energy = 1.15
 
-[node name="Ground" type="StaticBody3D" parent="."]
-position = Vector3(0, -0.5, 0)
-
-[node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
-mesh = SubResource("BoxMesh_ground")
-
-[node name="GroundCollision" type="CollisionShape3D" parent="Ground"]
-shape = SubResource("BoxShape_ground")
-
-[node name="BarrierA" type="StaticBody3D" parent="."]
-position = Vector3(0, 0.8, -24)
-
-[node name="BarrierMesh" type="MeshInstance3D" parent="BarrierA"]
-mesh = SubResource("BoxMesh_barrier")
-
-[node name="BarrierCollision" type="CollisionShape3D" parent="BarrierA"]
-shape = SubResource("BoxShape_barrier")
-
-[node name="Vehicle" type="VehicleBody3D" parent="."]
-position = Vector3(0, 1.0, 8)
+[node name="Vehicle" type="RigidBody3D" parent="."]
+position = Vector3(0, 0.86, 8)
 mass = 1250.0
+linear_damp = 0.08
+angular_damp = 0.65
+continuous_cd = true
+can_sleep = false
 script = ExtResource("1_vehicle")
 
 [node name="VehicleCollision" type="CollisionShape3D" parent="Vehicle"]
-shape = SubResource("BoxShape_vehicle")
+position = Vector3(0, 0.25, 0)
+shape = SubResource("CarBodyShape")
 
 [node name="BodyMesh" type="MeshInstance3D" parent="Vehicle"]
-position = Vector3(0, 0.72, 0)
-mesh = SubResource("BoxMesh_body")
+position = Vector3(0, 0.25, 0)
+mesh = SubResource("CarBodyMesh")
+material_override = SubResource("BodyMaterial")
 
-[node name="DamageLabel" type="Label3D" parent="Vehicle"]
-position = Vector3(0, 1.65, 0)
-font_size = 32
-text = "BODY 100%"
+[node name="WheelFL" type="RayCast3D" parent="Vehicle"]
+position = Vector3(-0.93, -0.14, -1.28)
+target_position = Vector3(0, -0.92, 0)
+collision_mask = 1
 
-[node name="FrontLeftWheel" type="VehicleWheel3D" parent="Vehicle"]
-position = Vector3(-0.92, -0.12, -1.28)
-use_as_steering = true
-use_as_traction = true
-wheel_radius = 0.38
-suspension_travel = 0.22
-suspension_stiffness = 28.0
-damping_compression = 3.2
-damping_relaxation = 4.4
-wheel_friction_slip = 3.0
+[node name="VisualWheel" type="Node3D" parent="Vehicle/WheelFL"]
+position = Vector3(0, -0.32, 0)
 
-[node name="FrontRightWheel" type="VehicleWheel3D" parent="Vehicle"]
-position = Vector3(0.92, -0.12, -1.28)
-use_as_steering = true
-use_as_traction = true
-wheel_radius = 0.38
-suspension_travel = 0.22
-suspension_stiffness = 28.0
-damping_compression = 3.2
-damping_relaxation = 4.4
-wheel_friction_slip = 3.0
+[node name="Tire" type="MeshInstance3D" parent="Vehicle/WheelFL/VisualWheel"]
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("TireMesh")
+material_override = SubResource("TireMaterial")
 
-[node name="RearLeftWheel" type="VehicleWheel3D" parent="Vehicle"]
-position = Vector3(-0.92, -0.12, 1.28)
-use_as_steering = false
-use_as_traction = true
-wheel_radius = 0.38
-suspension_travel = 0.22
-suspension_stiffness = 30.0
-damping_compression = 3.4
-damping_relaxation = 4.6
-wheel_friction_slip = 3.0
+[node name="WheelFR" type="RayCast3D" parent="Vehicle"]
+position = Vector3(0.93, -0.14, -1.28)
+target_position = Vector3(0, -0.92, 0)
+collision_mask = 1
 
-[node name="RearRightWheel" type="VehicleWheel3D" parent="Vehicle"]
-position = Vector3(0.92, -0.12, 1.28)
-use_as_steering = false
-use_as_traction = true
-wheel_radius = 0.38
-suspension_travel = 0.22
-suspension_stiffness = 30.0
-damping_compression = 3.4
-damping_relaxation = 4.6
-wheel_friction_slip = 3.0
+[node name="VisualWheel" type="Node3D" parent="Vehicle/WheelFR"]
+position = Vector3(0, -0.32, 0)
+
+[node name="Tire" type="MeshInstance3D" parent="Vehicle/WheelFR/VisualWheel"]
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("TireMesh")
+material_override = SubResource("TireMaterial")
+
+[node name="WheelRL" type="RayCast3D" parent="Vehicle"]
+position = Vector3(-0.93, -0.14, 1.28)
+target_position = Vector3(0, -0.92, 0)
+collision_mask = 1
+
+[node name="VisualWheel" type="Node3D" parent="Vehicle/WheelRL"]
+position = Vector3(0, -0.32, 0)
+
+[node name="Tire" type="MeshInstance3D" parent="Vehicle/WheelRL/VisualWheel"]
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("TireMesh")
+material_override = SubResource("TireMaterial")
+
+[node name="WheelRR" type="RayCast3D" parent="Vehicle"]
+position = Vector3(0.93, -0.14, 1.28)
+target_position = Vector3(0, -0.92, 0)
+collision_mask = 1
+
+[node name="VisualWheel" type="Node3D" parent="Vehicle/WheelRR"]
+position = Vector3(0, -0.32, 0)
+
+[node name="Tire" type="MeshInstance3D" parent="Vehicle/WheelRR/VisualWheel"]
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("TireMesh")
+material_override = SubResource("TireMaterial")
+
+[node name="FrontBumper" type="RigidBody3D" parent="Vehicle"]
+position = Vector3(0, 0.02, -2.08)
+mass = 14.0
+freeze = true
+script = ExtResource("6_part")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Vehicle/FrontBumper"]
+shape = SubResource("BumperShape")
+
+[node name="BumperVisual" type="MeshInstance3D" parent="Vehicle/FrontBumper"]
+mesh = SubResource("BumperMesh")
+material_override = SubResource("TireMaterial")
+
+[node name="RearBumper" type="RigidBody3D" parent="Vehicle"]
+position = Vector3(0, 0.02, 2.08)
+mass = 14.0
+freeze = true
+script = ExtResource("6_part")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Vehicle/RearBumper"]
+shape = SubResource("BumperShape")
+
+[node name="BumperVisual" type="MeshInstance3D" parent="Vehicle/RearBumper"]
+mesh = SubResource("BumperMesh")
+material_override = SubResource("TireMaterial")
 
 [node name="Camera3D" type="Camera3D" parent="."]
 position = Vector3(0, 5, 17)
@@ -122,3 +156,8 @@ grow_vertical = 2
 mouse_filter = 2
 script = ExtResource("3_touch")
 vehicle_path = NodePath("../Vehicle")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+script = ExtResource("5_hud")
+vehicle_path = NodePath("../Vehicle")
+course_path = NodePath("../CourseBuilder")
