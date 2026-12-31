@@ -53,7 +53,7 @@ func _ready() -> void:
 	for ray in wheel_rays:
 		ray.enabled = true
 		ray.target_position = Vector3.DOWN * (wheel_radius + suspension_rest_length + suspension_travel)
-		 ray_collision_mask = 1
+		ray.collision_mask = 1
 	_update_hud()
 
 func set_controls(accel: float, steering_value: float, brake_value: bool) -> void:
@@ -221,7 +221,7 @@ func repair() -> void:
 	if is_instance_valid(windshield) and windshield.has_method("repair_glass"):
 		windshield.repair_glass()
 	body_mesh.mesh = _base_mesh
-	body_mesh.position = Vector3(0, 0.22, 0)
+	body_mesh.position = Vector3(0, 0.25, 0)
 	_update_hud()
 
 func _update_powertrain(delta: float, signed_speed: float) -> float:
