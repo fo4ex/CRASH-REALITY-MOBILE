@@ -155,12 +155,30 @@ void UCREnvironmentDestructionComponent::HandleTargetHit(
         return;
     }
 
+    FVector EstimatedImpulse = NormalImpulse;
+    float ImpactImpulseMagnitude = NormalImpulse.Size();
+
+    // Swept blocking hits can report a zero NormalImpulse. For a moving
+    // physics body, use its contact-point momentum as a coarse fallback.
+    if (ImpactImpulseMagnitude <= KINDA_SMALL_NUMBER
+        && IsValid(OtherComponent)
+        && OtherComponent->IsSimulatingPhysics())
+    {
+        const FVector ContactVelocity =
+            OtherComponent->GetPhysicsLinearVelocityAtPoint(Hit.ImpactPoint);
+        const float SpeedMetersPerSecond = ContactVelocity.Size() * 0.01f;
+        const float OtherMassKg = FMath::Max(1.0f, OtherComponent->GetMass());
+
+        ImpactImpulseMagnitude = OtherMassKg * SpeedMetersPerSecond;
+        EstimatedImpulse = ContactVelocity.GetSafeNormal() * ImpactImpulseMagnitude;
+    }
+
     ApplyImpact(
         Target->TargetId,
-        NormalImpulse.Size(),
+        ImpactImpulseMagnitude,
         Hit.ImpactPoint,
         Hit.ImpactNormal,
-        NormalImpulse);
+        EstimatedImpulse);
 }
 
 bool UCREnvironmentDestructionComponent::ApplyImpact(
