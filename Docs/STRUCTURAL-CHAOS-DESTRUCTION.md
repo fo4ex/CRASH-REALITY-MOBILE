@@ -9,7 +9,7 @@
 - `GeometryCollectionEngine` added as a runtime module dependency.
 - A Geometry Collection asset authored in the Unreal Editor. The component does not create or fracture the asset at runtime.
 
-The repository enables the required plugins and adds the runtime module dependency.
+The repository enables the required plugins, adds the runtime module dependency, and exposes a `UCRStructuralDestructionComponent` subobject on the greybox course actor. The controller automatically discovers Geometry Collection components added to that actor or configured explicitly in its binding array.
 
 ## Author a structural asset
 
@@ -41,7 +41,7 @@ Damage propagation works through the asset's connection graph. If a collection h
 - `GetBoundCollectionCount` reports how many collections are currently bound.
 - `OnStructuralStrainApplied` reports the collection, its ID, the selected piece index, strain and impact location.
 
-Collision callbacks use `FHitResult::Item` as the Geometry Collection piece index. If an external Blueprint caller does not supply a valid piece index, the component falls back to the collection's root index. For swept hits with zero normal impulse, a coarse momentum estimate is made from the other simulating body's contact-point velocity and mass; use `ApplyImpactToCollection` with a calibrated value when a better impact measurement is available.
+Collision callbacks use `FHitResult::Item` as the Geometry Collection piece index. The Blueprint API accepts the collection, piece index, world impact point and impulse magnitude. If an external Blueprint caller does not supply a valid piece index, the component falls back to the collection's root index. For swept hits with zero normal impulse, a coarse momentum estimate is made from the other simulating body's contact-point velocity and mass; use `ApplyImpactToCollection` with a calibrated value when a better impact measurement is available.
 
 ## Relationship to the existing environment-destruction prototype
 
