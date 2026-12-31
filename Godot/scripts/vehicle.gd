@@ -118,6 +118,10 @@ func _on_body_entered(other: Node) -> void:
 	var severity := clampf((impact_speed - impact_threshold) / 30.0, 0.04, 0.75)
 	body_health = maxf(0.0, body_health - severity * 21.0)
 	_apply_visual_damage(severity)
+	if severity > 0.18:
+		for child in get_children():
+			if child is CRDetachablePart:
+				child.detach(-linear_velocity * child.mass * 0.35 + Vector3.UP * child.mass * 2.0)
 	_update_hud()
 	if other is RigidBody3D:
 		other.apply_central_impulse(linear_velocity * other.mass * 0.07)
