@@ -16,7 +16,7 @@ func _ready() -> void:
 
 func _process(_delta: float) -> void:
 	if is_instance_valid(vehicle) and is_instance_valid(status_label):
-		status_label.text = "SPEED  %03d km/h     BODY  %d%%     IMPACTS  %d" % [vehicle.get_speed_kmh(), roundi(vehicle.body_health), vehicle.impact_events]
+		status_label.text = "SPEED  %03d km/h     GEAR  %s     RPM  %04d     BODY  %d%%     IMPACTS  %d" % [vehicle.get_speed_kmh(), vehicle.get_gear_label(), roundi(vehicle.engine_rpm), roundi(vehicle.body_health), vehicle.impact_events]
 	if is_instance_valid(course) and is_instance_valid(course_label):
 		course_label.text = course.get_course_name()
 
