@@ -191,6 +191,11 @@ bool UCRStructuralDestructionComponent::ApplyStrainToCollection(
     const int32 SafeItemIndex = ItemIndex >= 0
         ? ItemIndex : Collection->GetRootIndex();
 
+    if (SafeItemIndex < 0)
+    {
+        return false;
+    }
+
     const float SafeRadius = FMath::Max(0.0f, Binding->StrainRadiusCm);
     const int32 SafePropagationDepth = FMath::Max(0, Binding->PropagationDepth);
     const float SafePropagationFactor =
