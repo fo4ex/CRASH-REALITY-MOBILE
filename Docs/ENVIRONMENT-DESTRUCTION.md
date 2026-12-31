@@ -13,7 +13,7 @@
 7. Optionally assign a Niagara `BreakEffect` and `BreakSound`.
 8. Bind `OnTargetChanged` to score, HUD, mission logic or additional effects.
 
-The component remembers the parent and original transforms of every fragment at BeginPlay, then hides those fragments and disables their collision until the prop is destroyed.
+The component initializes intact targets at their configured maximum health, remembers the parent and original transforms of every fragment at BeginPlay, then hides those fragments and disables their collision until the prop is destroyed.
 
 ## Runtime behavior
 
