@@ -20,9 +20,9 @@ The actor creates collision-enabled greybox geometry using Unreal's built-in cub
 
 ## Destructible test props
 
-The course actor owns a `UCREnvironmentDestructionComponent` and creates one example destructible prop for each layout. Each example uses a main collision mesh plus eight pre-authored cube fragments. Impacts reduce health; when health reaches zero, the main mesh is hidden and the fragments detach, receive physics impulses and are cleaned up after their configured lifetime.
+The course actor owns a `UCREnvironmentDestructionComponent` and a `UCRStructuralDestructionComponent`, and creates one example small destructible prop for each layout. The structural controller automatically discovers Geometry Collection components added to the course actor or its Blueprint subclass. Each example uses a main collision mesh plus eight pre-authored cube fragments. Impacts reduce health; when health reaches zero, the main mesh is hidden and the fragments detach, receive physics impulses and are cleaned up after their configured lifetime.
 
-These are greybox fracture chunks, not automatically generated geometry fractures. The prop setup is a working example of how to configure the reusable destruction component for authored environment assets.
+These are greybox fracture chunks, not automatically generated geometry fractures. Large building/wall destruction uses Chaos Geometry Collection assets authored separately in Unreal Editor; no such building assets are included yet. See `Docs/STRUCTURAL-CHAOS-DESTRUCTION.md`. The prop setup is a working example of how to configure the reusable destruction component for authored environment assets.
 
 ## Current limitations
 
