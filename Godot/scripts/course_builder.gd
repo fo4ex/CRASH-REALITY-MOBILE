@@ -38,6 +38,8 @@ func _build_course() -> void:
 		3: _build_mountain()
 		4: _build_desert()
 		5: _build_city()
+	_add_destructible_crate(Vector3(10,0.9,-8), Vector3(2.4,1.8,2.4))
+	_add_destructible_crate(Vector3(-14,0.7,24), Vector3(2.0,1.4,2.0))
 
 func _add_boundaries() -> void:
 	var wall_color := Color(0.36,0.39,0.42)
@@ -92,6 +94,51 @@ func _build_city() -> void:
 	for i in range(8):
 		_add_box("RoadBarrier", Vector3(-28 + i * 8,0.55,5), Vector3(4,1.1,0.7), Color(0.92,0.53,0.07))
 	_add_box("BusStopBlock", Vector3(42,1.4,28), Vector3(8,2.8,4), Color(0.16,0.31,0.42))
+
+func _add_destructible_crate(pos: Vector3, size: Vector3) -> void:
+	var crate := RigidBody3D.new()
+	crate.set_script(load("res://scripts/damageable_prop.gd"))
+	crate.name = "DestructibleCrate"
+	crate.position = pos
+	crate.mass = 95.0
+	var main_shape := CollisionShape3D.new()
+	main_shape.name = "CollisionShape3D"
+	var box_shape := BoxShape3D.new()
+	box_shape.size = size
+	main_shape.shape = box_shape
+	crate.add_child(main_shape)
+	var main_mesh := MeshInstance3D.new()
+	var box_mesh := BoxMesh.new()
+	box_mesh.size = size
+	main_mesh.mesh = box_mesh
+	var crate_material := StandardMaterial3D.new()
+	crate_material.albedo_color = Color(0.72,0.28,0.12)
+	crate_material.roughness = 0.9
+	main_mesh.material_override = crate_material
+	crate.add_child(main_mesh)
+	var paths: Array[NodePath] = []
+	for i in range(6):
+		var fragment := RigidBody3D.new()
+		fragment.name = "Fragment%d" % i
+		fragment.position = Vector3((float(i % 3) - 1.0) * size.x * 0.25, (float(i / 3) - 0.5) * size.y * 0.45, 0)
+		fragment.mass = 8.0
+		fragment.freeze = true
+		fragment.visible = false
+		var fshape := CollisionShape3D.new()
+		var fbox := BoxShape3D.new()
+		fbox.size = Vector3(size.x * 0.32, size.y * 0.45, size.z * 0.8)
+		fshape.shape = fbox
+		fragment.add_child(fshape)
+		var fmesh := MeshInstance3D.new()
+		var fboxmesh := BoxMesh.new()
+		fboxmesh.size = fbox.size
+		fmesh.mesh = fboxmesh
+		fmesh.material_override = crate_material
+		fragment.add_child(fmesh)
+		crate.add_child(fragment)
+		paths.append(NodePath(fragment.name))
+	crate.set("fragment_paths", paths)
+	_generated.add_child(crate)
 
 func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, angles: Vector3 = Vector3.ZERO) -> void:
 	var body := StaticBody3D.new()
