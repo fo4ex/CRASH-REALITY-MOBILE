@@ -38,7 +38,6 @@ struct FCRStructuralCollectionBinding
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Structural Destruction")
     bool bUseInternalStrain = false;
-
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(
