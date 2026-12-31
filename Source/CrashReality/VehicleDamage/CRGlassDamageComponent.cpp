@@ -162,11 +162,14 @@ bool UCRGlassDamageComponent::ShatterPanel(
     Glass->SetVisibility(false, true);
     Glass->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
-    const int32 ValidShardCount = static_cast<int32>(Panel.Shards.CountByPredicate(
-        [](const FCRGlassShardPart& Entry)
+    int32 ValidShardCount = 0;
+    for (const FCRGlassShardPart& Entry : Panel.Shards)
+    {
+        if (IsValid(Entry.ShardComponent.Get()))
         {
-            return IsValid(Entry.ShardComponent.Get());
-        }));
+            ++ValidShardCount;
+        }
+    }
 
     int32 ReleasedShardCount = 0;
 
