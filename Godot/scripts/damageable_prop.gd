@@ -32,6 +32,7 @@ func _on_body_entered(other: Node) -> void:
 func _break_apart() -> void:
 	_broken = true
 	for piece in _fragments:
+		piece.reparent(get_tree().current_scene, true)
 		piece.visible = true
 		if piece is RigidBody3D:
 			piece.freeze = false
