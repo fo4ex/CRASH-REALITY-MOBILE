@@ -1,6 +1,8 @@
 #include "CRVehicleHandlingDamageComponent.h"
 
+#include "ChaosWheeledVehicleMovementComponent.h"
 #include "Components/PrimitiveComponent.h"
+#include "GameFramework/Actor.h"
 
 UCRVehicleHandlingDamageComponent::UCRVehicleHandlingDamageComponent()
 {
@@ -10,7 +12,19 @@ UCRVehicleHandlingDamageComponent::UCRVehicleHandlingDamageComponent()
 void UCRVehicleHandlingDamageComponent::BeginPlay()
 {
     Super::BeginPlay();
+
+    if (!VehicleMovement && GetOwner())
+    {
+        VehicleMovement = GetOwner()->FindComponentByClass<UChaosWheeledVehicleMovementComponent>();
+    }
+
     BindWheelCollisionComponents();
+
+    // Apply the configured baseline/damage state once the Chaos vehicle has initialized.
+    for (FCRVehicleCornerDamageSlot& Corner : Corners)
+    {
+        ApplyCornerDamageToChaos(Corner);
+    }
 }
 
 void UCRVehicleHandlingDamageComponent::EndPlay(const EEndPlayReason::Type EndPlayReason)
@@ -144,12 +158,59 @@ void UCRVehicleHandlingDamageComponent::ApplyImpactToCorner(
     Corner->SteeringHealth01 = FMath::Clamp(
         Corner->SteeringHealth01 * (1.0f - SteeringDamage), 0.0f, 1.0f);
 
+    ApplyCornerDamageToChaos(*Corner);
+
     OnCornerDamage.Broadcast(
         CornerId,
         1.0f - Corner->TireHealth01,
         1.0f - Corner->SuspensionHealth01,
         1.0f - Corner->SteeringHealth01,
         ImpactEnergyJoules);
+}
+
+void UCRVehicleHandlingDamageComponent::ApplyCornerDamageToChaos(
+    FCRVehicleCornerDamageSlot& Corner)
+{
+    if (!VehicleMovement || Corner.ChaosWheelIndex < 0
+        || Corner.ChaosWheelIndex >= VehicleMovement->GetNumWheels())
+    {
+        return;
+    }
+
+    const int32 WheelIndex = Corner.ChaosWheelIndex;
+    const float TireHealth = FMath::Clamp(Corner.TireHealth01, 0.0f, 1.0f);
+    const float SuspensionHealth = FMath::Clamp(Corner.SuspensionHealth01, 0.0f, 1.0f);
+    const float SteeringHealth = FMath::Clamp(Corner.SteeringHealth01, 0.0f, 1.0f);
+
+    // This is the actual per-wheel Chaos friction limit, not only an input-side throttle penalty.
+    const float FrictionScale = FMath::Lerp(
+        FMath::Clamp(MinimumTireFrictionScale, 0.0f, 1.0f), 1.0f, TireHealth);
+    VehicleMovement->SetWheelFrictionMultiplier(
+        WheelIndex, FMath::Max(0.0f, Corner.BaseFrictionMultiplier) * FrictionScale);
+
+    if (Corner.bSteeringAxle && Corner.BaseMaxSteerAngleDegrees > 0.0f)
+    {
+        const float SteeringScale = FMath::Lerp(
+            FMath::Clamp(MinimumSteeringAngleScale, 0.0f, 1.0f), 1.0f, SteeringHealth);
+        VehicleMovement->SetWheelMaxSteerAngle(
+            WheelIndex, Corner.BaseMaxSteerAngleDegrees * SteeringScale);
+    }
+
+    if (Corner.bApplySuspensionDamageToChaos && Corner.BaseSuspensionRate > 0.0f)
+    {
+        const float SpringScale = FMath::Lerp(
+            FMath::Clamp(MinimumSuspensionSpringScale, 0.0f, 1.0f), 1.0f, SuspensionHealth);
+        const float DampingScale = FMath::Lerp(
+            FMath::Clamp(MinimumSuspensionDampingScale, 0.0f, 1.0f), 1.0f, SuspensionHealth);
+
+        VehicleMovement->SetSuspensionParams(
+            Corner.BaseSuspensionRate * SpringScale,
+            Corner.BaseSuspensionDamping * DampingScale,
+            Corner.BaseSuspensionPreload * SuspensionHealth,
+            Corner.BaseSuspensionMaxRaise,
+            Corner.BaseSuspensionMaxDrop,
+            WheelIndex);
+    }
 }
 
 bool UCRVehicleHandlingDamageComponent::GetCornerDamage(
@@ -175,11 +236,6 @@ bool UCRVehicleHandlingDamageComponent::GetCornerDamage(
 
 float UCRVehicleHandlingDamageComponent::GetAverageTireHealth01() const
 {
-    if (Corners.IsEmpty())
-    {
-        return 1.0f;
-    }
-
     float TotalHealth = 0.0f;
     int32 Count = 0;
     for (const FCRVehicleCornerDamageSlot& Corner : Corners)
@@ -243,6 +299,8 @@ bool UCRVehicleHandlingDamageComponent::ResetCorner(FName CornerId)
     Corner->TireHealth01 = 1.0f;
     Corner->SuspensionHealth01 = 1.0f;
     Corner->SteeringHealth01 = 1.0f;
+
+    ApplyCornerDamageToChaos(*Corner);
     OnCornerDamage.Broadcast(CornerId, 0.0f, 0.0f, 0.0f, 0.0f);
     return true;
 }
@@ -254,6 +312,8 @@ void UCRVehicleHandlingDamageComponent::ResetAllCorners()
         Corner.TireHealth01 = 1.0f;
         Corner.SuspensionHealth01 = 1.0f;
         Corner.SteeringHealth01 = 1.0f;
+
+        ApplyCornerDamageToChaos(Corner);
         OnCornerDamage.Broadcast(Corner.CornerId, 0.0f, 0.0f, 0.0f, 0.0f);
     }
 }
