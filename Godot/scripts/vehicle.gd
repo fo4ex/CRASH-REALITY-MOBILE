@@ -24,6 +24,7 @@ var steer_input := 0.0
 var braking := false
 var impact_events := 0
 var damaged_panels: Dictionary = {}
+var detached_parts: Array[CRDetachablePart] = []
 var _steering_angle := 0.0
 var _last_impact_ms := 0
 var _base_mesh: Mesh
@@ -154,7 +155,9 @@ func _on_body_entered(other: Node) -> void:
 	_apply_visual_damage(severity)
 	if severity > 0.18:
 		for child in get_children():
-			if child is CRDetachablePart:
+			if child is CRDetachablePart and child.attached:
+				if not detached_parts.has(child):
+					detached_parts.append(child)
 				child.detach(-linear_velocity * child.mass * 0.35 + Vector3.UP * child.mass * 2.0)
 	_update_hud()
 	if other is RigidBody3D:
@@ -213,6 +216,10 @@ func _deform_body(center: Vector3, inward: Vector3, radius: float, depth: float)
 	body_mesh.mesh = deformed
 
 func repair() -> void:
+	for part in detached_parts:
+		if is_instance_valid(part):
+			part.repair_part()
+	detached_parts.clear()
 	body_health = 100.0
 	impact_events = 0
 	wheel_health = [100.0, 100.0, 100.0, 100.0]
