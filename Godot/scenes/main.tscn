@@ -1,4 +1,4 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/vehicle.gd" id="1_vehicle"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="2_camera"]
@@ -9,9 +9,19 @@ size = Vector3(1.9, 0.75, 4.1)
 [sub_resource type="BoxMesh" id="BoxMesh_body"]
 size = Vector3(1.85, 0.72, 4.0)
 
-[node name="Main" type="Node3D"]
+[sub_resource type="BoxMesh" id="BoxMesh_ground"]
+size = Vector3(180, 1, 180)
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+[sub_resource type="BoxShape3D" id="BoxShape_ground"]
+size = Vector3(180, 1, 180)
+
+[sub_resource type="BoxMesh" id="BoxMesh_barrier"]
+size = Vector3(16, 1.6, 1)
+
+[sub_resource type="BoxShape3D" id="BoxShape_barrier"]
+size = Vector3(16, 1.6, 1)
+
+[node name="Main" type="Node3D"]
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
 rotation = Vector3(-0.8, -0.55, 0)
@@ -21,23 +31,19 @@ shadow_enabled = true
 position = Vector3(0, -0.5, 0)
 
 [node name="GroundMesh" type="MeshInstance3D" parent="Ground"]
-mesh = BoxMesh.new()
-mesh.size = Vector3(180, 1, 180)
+mesh = SubResource("BoxMesh_ground")
 
 [node name="GroundCollision" type="CollisionShape3D" parent="Ground"]
-shape = BoxShape3D.new()
-shape.size = Vector3(180, 1, 180)
+shape = SubResource("BoxShape_ground")
 
 [node name="BarrierA" type="StaticBody3D" parent="."]
 position = Vector3(0, 0.8, -24)
 
 [node name="BarrierMesh" type="MeshInstance3D" parent="BarrierA"]
-mesh = BoxMesh.new()
-mesh.size = Vector3(16, 1.6, 1)
+mesh = SubResource("BoxMesh_barrier")
 
 [node name="BarrierCollision" type="CollisionShape3D" parent="BarrierA"]
-shape = BoxShape3D.new()
-shape.size = Vector3(16, 1.6, 1)
+shape = SubResource("BoxShape_barrier")
 
 [node name="Vehicle" type="RigidBody3D" parent="."]
 position = Vector3(0, 1.0, 8)
