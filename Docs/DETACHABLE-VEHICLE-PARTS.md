@@ -7,7 +7,7 @@
 1. Add `UCRVehiclePartComponent` to the vehicle actor.
 2. Create each detachable part as its own movable `UPrimitiveComponent` with a collision shape.
 3. Add a slot for the part and assign `PartComponent`.
-4. Assign `ParentBody` to the simulating rigid body that carries the part. If omitted, the component tries the part's original attach parent and then the vehicle root.
+4. Assign `ParentBody` to the simulating rigid body that carries the part. If omitted, the component tries the part's original attach parent and then the vehicle root, preferring a body that is already simulating physics.
 5. Set the linear and angular constraint break thresholds. These are force and torque thresholds, not the hit-impulse thresholds.
 6. Keep `bUseHingeConstraint` disabled for rigid parts. Enable it for a door-like part and tune `HingeLimitDegrees`.
 7. Tune `DetachImpulseThreshold` and `BreakImpulseThreshold` for hit-event gameplay transitions.
