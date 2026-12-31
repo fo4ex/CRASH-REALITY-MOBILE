@@ -4,6 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "VehicleDamage/CREnvironmentDestructionComponent.h"
+#include "VehicleDamage/CRStructuralDestructionComponent.h"
 
 ACRTestCourseActor::ACRTestCourseActor()
 {
@@ -12,6 +13,8 @@ ACRTestCourseActor::ACRTestCourseActor()
     SetRootComponent(SceneRoot);
     EnvironmentDestruction =
         CreateDefaultSubobject<UCREnvironmentDestructionComponent>(TEXT("EnvironmentDestruction"));
+    StructuralDestruction =
+        CreateDefaultSubobject<UCRStructuralDestructionComponent>(TEXT("StructuralDestruction"));
     CubeMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
 }
 
