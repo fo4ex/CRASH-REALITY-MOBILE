@@ -10,7 +10,7 @@
 2. Add `CRVehicleHandlingDamageComponent` and `CRVehicleControlComponent` to that same actor.
 3. Configure the handling component's wheel indices and per-wheel baseline values as described in `WHEEL-SUSPENSION-STEERING-DAMAGE.md`.
 4. Call the control component's input functions from Enhanced Input or a touch-control Blueprint.
-5. Tune the three damage-influence properties on the control component. Set `bApplyHandlingDamageToInputs` to false to bypass the input modifiers; direct Chaos wheel damage remains owned by the handling component.
+5. The optional input-side damage modifiers are disabled by default to avoid stacking them on top of direct per-wheel Chaos damage. Enable `bApplyHandlingDamageToInputs` only when you deliberately want the extra gameplay penalty, then tune its three influence properties.
 
 ## Damage response
 
