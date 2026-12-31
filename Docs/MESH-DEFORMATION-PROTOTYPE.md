@@ -1,14 +1,19 @@
-# Procedural mesh dent prototype
+# Procedural mesh deformation prototype
 
-UCRMeshDeformationComponent provides a runtime geometry-deformation path using a procedural mesh section.
+`UCRMeshDeformationComponent` builds a runtime procedural mesh section from supplied panel/part geometry and supports cumulative localized dents and directional bends.
 
 ## Blueprint workflow
-1. Add the component to an actor.
-2. Supply panel-local vertex positions, triangle indices, optional normals, and UV0 to BuildDeformableSection.
-3. On collision, pass the world-space impact point, dent radius, and positive depth to ApplyDent.
-4. Call ResetDeformation when the panel is repaired.
+1. Add the component to a part actor.
+2. Supply part-local vertex positions, triangle indices, optional normals, and UV0 to `BuildDeformableSection`.
+3. On impact, call `ApplyDent` for a local indentation or `ApplyBend` with a world-space bend direction for a slender mechanical part.
+4. Call `ResetDeformation` when the part is repaired.
 
-Input mesh data must be prepared by the project, for example as panel-specific arrays. The component does not automatically extract geometry from an arbitrary Static Mesh asset.
+Repeated deformations now accumulate in a separate per-vertex offset array. A later collision no longer overwrites earlier damage merely because its radius overlaps the same vertices.
+
+## Mechanical part routing
+
+Use `UCRMechanicalDamageVisualComponent` to define independent zones for wheels, rims, suspension arms and steering links. Each zone points to its own `UCRMeshDeformationComponent` target and can receive collision callbacks through an assigned hit-proxy component. See `Docs/MECHANICAL-PARTS-VISUAL-DEFORMATION.md`.
 
 ## Current limitations
-This is a localized radial dent prototype, not a soft-body solver. It keeps supplied normals and does not recompute collision topology, stress propagation, panel seams, or structural failure. Repeated dents are calculated from original vertex positions, so a later call can overwrite earlier deformation in its radius. API compatibility and performance require an Unreal Engine 5.4 build and device profiling.
+
+The component does not automatically extract geometry from an arbitrary Static Mesh asset. It is a visual deformation layer, not a soft-body or finite-element solver. It does not update Chaos collision geometry or mechanically bend suspension constraints. Input normals are retained rather than recalculated after deformation, so strong dents/bends may show shading artifacts. Material assignment, source-mesh visibility and mobile performance must be handled and validated in the Unreal project.
