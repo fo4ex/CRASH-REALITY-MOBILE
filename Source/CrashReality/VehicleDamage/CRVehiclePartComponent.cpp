@@ -34,13 +34,23 @@ void UCRVehiclePartComponent::BeginPlay()
                 GetOwner()->GetRootComponent()->GetComponentTransform());
         }
 
-        if (!Slot.ParentBody)
+        if (!Slot.ParentBody || !Slot.ParentBody->IsSimulatingPhysics())
         {
-            Slot.ParentBody = Cast<UPrimitiveComponent>(Slot.OriginalAttachParent.Get());
-        }
-        if (!Slot.ParentBody && GetOwner())
-        {
-            Slot.ParentBody = Cast<UPrimitiveComponent>(GetOwner()->GetRootComponent());
+            UPrimitiveComponent* OriginalParentBody =
+                Cast<UPrimitiveComponent>(Slot.OriginalAttachParent.Get());
+            if (IsValid(OriginalParentBody) && OriginalParentBody->IsSimulatingPhysics())
+            {
+                Slot.ParentBody = OriginalParentBody;
+            }
+            else if (GetOwner())
+            {
+                UPrimitiveComponent* RootBody =
+                    Cast<UPrimitiveComponent>(GetOwner()->GetRootComponent());
+                if (IsValid(RootBody) && RootBody->IsSimulatingPhysics())
+                {
+                    Slot.ParentBody = RootBody;
+                }
+            }
         }
 
         Part->SetNotifyRigidBodyCollision(true);
