@@ -11,7 +11,7 @@ class_name CRVehicle
 @export var wheel_radius := 0.38
 @export var suspension_stiffness := 35000.0
 @export var suspension_damping := 4200.0
-@export var tire_grip := 2.8
+@export var tire_grip := 1.25
 @export var lateral_stiffness := 8500.0
 @export var impact_threshold := 6.0
 @export var body_health := 100.0
@@ -55,11 +55,22 @@ func set_controls(accel: float, steering_value: float, brake_value: bool) -> voi
 	braking = brake_value
 
 func _physics_process(delta: float) -> void:
-	_steering_angle = move_toward(_steering_angle, -steer_input * steering_limit, steering_response * delta)
+	var effective_throttle := throttle
+	var effective_steer := steer_input
+	var effective_brake := braking
+	var key_throttle := Input.get_axis("ui_down", "ui_up")
+	var key_steer := Input.get_axis("ui_left", "ui_right")
+	if absf(key_throttle) > 0.01:
+		effective_throttle = key_throttle
+	if absf(key_steer) > 0.01:
+		effective_steer = key_steer
+	if Input.is_action_pressed("ui_accept"):
+		effective_brake = true
+	_steering_angle = move_toward(_steering_angle, -effective_steer * steering_limit, steering_response * delta)
 	var forward := -global_transform.basis.z.normalized()
 	var speed := linear_velocity.dot(forward)
 	var wheel_drive_count := 4.0
-	var drive_per_wheel := engine_force * throttle / wheel_drive_count
+	var drive_per_wheel := engine_force * effective_throttle / wheel_drive_count
 	var brake_per_wheel := brake_force / wheel_drive_count
 	var up_axis := global_transform.basis.y.normalized()
 	var right_axis := global_transform.basis.x.normalized()
@@ -82,13 +93,19 @@ func _physics_process(delta: float) -> void:
 			var spring_force := maxf(0.0, suspension_stiffness * compression + suspension_damping * suspension_velocity)
 			spring_force = minf(spring_force, 55000.0)
 			var normal_force := maxf(0.0, spring_force * maxf(0.35, hit_normal.dot(up_axis)))
-			var tire_right := (right_axis - hit_normal * right_axis.dot(hit_normal)).normalized()
-			var tire_forward := (forward - hit_normal * forward.dot(hit_normal)).normalized()
+			var wheel_forward := forward
+			var wheel_right := right_axis
+			if index < 2:
+				var steering_basis := Basis(up_axis, _steering_angle)
+				wheel_forward = (steering_basis * forward).normalized()
+				wheel_right = (steering_basis * right_axis).normalized()
+			var tire_right := (wheel_right - hit_normal * wheel_right.dot(hit_normal)).normalized()
+			var tire_forward := (wheel_forward - hit_normal * wheel_forward.dot(hit_normal)).normalized()
 			var lateral_speed := point_velocity.dot(tire_right)
 			var forward_speed := point_velocity.dot(tire_forward)
 			var lateral_force := -lateral_speed * lateral_stiffness
 			var longitudinal_force := drive_per_wheel
-			if braking:
+			if effective_brake:
 				longitudinal_force -= signf(forward_speed) * minf(brake_per_wheel, absf(forward_speed) * 900.0)
 			else:
 				longitudinal_force -= forward_speed * 18.0
@@ -96,7 +113,7 @@ func _physics_process(delta: float) -> void:
 			tire_force = tire_force.limit_length(normal_force * tire_grip)
 			apply_force(up_axis * spring_force + tire_force, offset)
 		visual.position.y = -suspension_length
-		visual.rotation.z = _steering_angle if index < 2 else 0.0
+		visual.rotation.y = _steering_angle if index < 2 else 0.0
 		visual.rotate_object_local(Vector3.RIGHT, -speed * delta / maxf(wheel_radius, 0.1))
 
 	if absf(speed) > max_speed:
