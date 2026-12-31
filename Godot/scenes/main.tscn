@@ -57,6 +57,9 @@ size = Vector3(1.85, 0.72, 4.0)
 
 [sub_resource type="BoxMesh" id="CarBodyMesh"]
 size = Vector3(1.72, 0.34, 3.55)
+subdivide_width = 10
+subdivide_height = 4
+subdivide_depth = 18
 
 [sub_resource type="CylinderMesh" id="TireMesh"]
 top_radius = 0.38
