@@ -139,20 +139,28 @@ func _on_body_entered(other: Node) -> void:
 	if now - _last_impact_ms < 180:
 		return
 	_last_impact_ms = now
-	var impact_speed := linear_velocity.length()
+	var relative_velocity := linear_velocity
 	if other is RigidBody3D:
-		impact_speed = maxf(impact_speed, other.linear_velocity.length())
+		relative_velocity -= other.linear_velocity
+	var local_contact := Vector3.ZERO
+	var impact_normal := -relative_velocity.normalized()
+	if get_contact_count() > 0:
+		local_contact = get_contact_local_position(0)
+		impact_normal = (global_transform.basis * get_contact_local_normal(0)).normalized()
+	var impact_speed := absf(relative_velocity.dot(impact_normal))
 	if impact_speed < impact_threshold:
 		return
 	impact_events += 1
 	var severity := clampf((impact_speed - impact_threshold) / 30.0, 0.04, 0.75)
 	body_health = maxf(0.0, body_health - severity * 21.0)
-	var wheel_index := (impact_events - 1) % wheel_health.size()
+	var wheel_index := _get_nearest_wheel_index(local_contact)
 	wheel_health[wheel_index] = maxf(20.0, wheel_health[wheel_index] - severity * 48.0)
+	var local_motion := global_transform.basis.inverse() * relative_velocity.normalized()
+	var local_inward := global_transform.basis.inverse() * -impact_normal
 	var windshield := get_node_or_null("Windshield")
 	if is_instance_valid(windshield) and windshield.has_method("apply_impact"):
-		windshield.apply_impact(impact_speed, -linear_velocity.normalized())
-	_apply_visual_damage(severity)
+		windshield.apply_impact(impact_speed, -impact_normal)
+	_apply_visual_damage(severity, local_motion, local_contact, local_inward)
 	if severity > 0.18:
 		for child in get_children():
 			if child is CRDetachablePart and child.attached:
@@ -163,13 +171,27 @@ func _on_body_entered(other: Node) -> void:
 	if other is RigidBody3D:
 		other.apply_central_impulse(linear_velocity * other.mass * 0.07)
 
-func _apply_visual_damage(severity: float) -> void:
-	var local_motion := global_transform.basis.inverse() * linear_velocity.normalized()
+func _get_nearest_wheel_index(local_point: Vector3) -> int:
+	var nearest_index := 0
+	var nearest_distance := INF
+	for index in range(wheel_rays.size()):
+		var wheel_position := to_local(wheel_rays[index].global_position)
+		var distance := wheel_position.distance_squared_to(local_point)
+		if distance < nearest_distance:
+			nearest_distance = distance
+			nearest_index = index
+	return nearest_index
+
+func _apply_visual_damage(severity: float, local_motion: Vector3, local_contact: Vector3, local_inward: Vector3) -> void:
 	var panel := "front" if absf(local_motion.z) > absf(local_motion.x) and local_motion.z < 0.0 else "rear" if absf(local_motion.z) > absf(local_motion.x) else "left" if local_motion.x < 0.0 else "right"
 	damaged_panels[panel] = minf(1.0, float(damaged_panels.get(panel, 0.0)) + severity)
-	var impact_point := Vector3(local_motion.x * 0.82, 0.12, local_motion.z * 1.78)
-	var inward := -local_motion.normalized()
-	_deform_body(impact_point, inward, 1.05, 0.46 * severity)
+	var impact_point := local_contact
+	if impact_point.length_squared() < 0.0001:
+		impact_point = Vector3(local_motion.x * 0.82, 0.12, local_motion.z * 1.78)
+	impact_point.x = clampf(impact_point.x, -0.95, 0.95)
+	impact_point.y = clampf(impact_point.y, -0.05, 0.55)
+	impact_point.z = clampf(impact_point.z, -1.9, 1.9)
+	_deform_body(impact_point, local_inward.normalized(), 1.05, 0.46 * severity)
 	_update_hud()
 
 func _deform_body(center: Vector3, inward: Vector3, radius: float, depth: float) -> void:
