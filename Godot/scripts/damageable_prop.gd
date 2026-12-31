@@ -11,6 +11,8 @@ var _fragments: Array[Node3D] = []
 
 func _ready() -> void:
 	_original_transform = global_transform
+	contact_monitor = true
+	max_contacts_reported = 8
 	for path in fragment_paths:
 		var node := get_node_or_null(path) as Node3D
 		if node:
@@ -35,7 +37,9 @@ func _break_apart() -> void:
 			piece.freeze = false
 			piece.apply_central_impulse(Vector3(randf_range(-4,4), randf_range(1,5), randf_range(-4,4)) * mass * impulse_scale)
 	visible = false
-	$CollisionShape3D.set_deferred("disabled", true)
+	var main_shape := get_node_or_null("CollisionShape3D")
+	if main_shape is CollisionShape3D:
+		main_shape.set_deferred("disabled", true)
 	await get_tree().create_timer(cleanup_seconds).timeout
 	queue_free()
 
@@ -44,8 +48,12 @@ func repair_prop() -> void:
 	durability = 100.0
 	global_transform = _original_transform
 	visible = true
-	$CollisionShape3D.set_deferred("disabled", false)
+	var main_shape := get_node_or_null("CollisionShape3D")
+	if main_shape is CollisionShape3D:
+		main_shape.set_deferred("disabled", false)
 	for piece in _fragments:
 		piece.visible = false
 		if piece is RigidBody3D:
 			piece.freeze = true
+			piece.linear_velocity = Vector3.ZERO
+			piece.angular_velocity = Vector3.ZERO
