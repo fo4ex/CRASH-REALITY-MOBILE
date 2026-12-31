@@ -15,6 +15,9 @@ class_name CRVehicle
 @export var lateral_stiffness := 8500.0
 @export var impact_threshold := 6.0
 @export var body_health := 100.0
+@export var gear_ratios: Array[float] = [3.20, 2.15, 1.55, 1.18, 0.92, 0.74]
+@export var final_drive := 3.7
+@export var redline_rpm := 6800.0
 
 var throttle := 0.0
 var steer_input := 0.0
@@ -25,6 +28,10 @@ var _steering_angle := 0.0
 var _last_impact_ms := 0
 var _base_mesh: Mesh
 var _spawn_transform: Transform3D
+var engine_rpm := 900.0
+var current_gear := 1
+var wheel_health: Array[float] = [100.0, 100.0, 100.0, 100.0]
+var _shift_timer := 0.0
 
 @onready var body_mesh: MeshInstance3D = $BodyMesh
 @onready var damage_label: Label3D = $DamageLabel
@@ -69,8 +76,9 @@ func _physics_process(delta: float) -> void:
 	_steering_angle = move_toward(_steering_angle, -effective_steer * steering_limit, steering_response * delta)
 	var forward := -global_transform.basis.z.normalized()
 	var speed := linear_velocity.dot(forward)
+	var drive_factor := _update_powertrain(delta, speed)
 	var wheel_drive_count := 4.0
-	var drive_per_wheel := engine_force * effective_throttle / wheel_drive_count
+	var drive_per_wheel := engine_force * effective_throttle * drive_factor / wheel_drive_count
 	var brake_per_wheel := brake_force / wheel_drive_count
 	var up_axis := global_transform.basis.y.normalized()
 	var right_axis := global_transform.basis.x.normalized()
@@ -90,7 +98,8 @@ func _physics_process(delta: float) -> void:
 			var offset := hit_point - global_position
 			var point_velocity := linear_velocity + angular_velocity.cross(offset)
 			var suspension_velocity := -point_velocity.dot(up_axis)
-			var spring_force := maxf(0.0, suspension_stiffness * compression + suspension_damping * suspension_velocity)
+			var suspension_factor := lerpf(0.42, 1.0, wheel_health[index] / 100.0)
+			var spring_force := maxf(0.0, suspension_stiffness * suspension_factor * compression + suspension_damping * suspension_velocity)
 			spring_force = minf(spring_force, 55000.0)
 			var normal_force := maxf(0.0, spring_force * maxf(0.35, hit_normal.dot(up_axis)))
 			var wheel_forward := forward
@@ -110,7 +119,8 @@ func _physics_process(delta: float) -> void:
 			else:
 				longitudinal_force -= forward_speed * 18.0
 			var tire_force := tire_right * lateral_force + tire_forward * longitudinal_force
-			tire_force = tire_force.limit_length(normal_force * tire_grip)
+			var wheel_grip := tire_grip * lerpf(0.35, 1.0, wheel_health[index] / 100.0)
+			tire_force = tire_force.limit_length(normal_force * wheel_grip)
 			apply_force(up_axis * spring_force + tire_force, offset)
 		visual.position.y = -suspension_length
 		visual.rotation.y = _steering_angle if index < 2 else 0.0
@@ -134,6 +144,11 @@ func _on_body_entered(other: Node) -> void:
 	impact_events += 1
 	var severity := clampf((impact_speed - impact_threshold) / 30.0, 0.04, 0.75)
 	body_health = maxf(0.0, body_health - severity * 21.0)
+	var wheel_index := (impact_events - 1) % wheel_health.size()
+	wheel_health[wheel_index] = maxf(20.0, wheel_health[wheel_index] - severity * 48.0)
+	var windshield := get_node_or_null("Windshield")
+	if is_instance_valid(windshield) and windshield.has_method("apply_impact"):
+		windshield.apply_impact(impact_speed, -linear_velocity.normalized())
 	_apply_visual_damage(severity)
 	if severity > 0.18:
 		for child in get_children():
@@ -198,10 +213,35 @@ func _deform_body(center: Vector3, inward: Vector3, radius: float, depth: float)
 func repair() -> void:
 	body_health = 100.0
 	impact_events = 0
+	wheel_health = [100.0, 100.0, 100.0, 100.0]
+	current_gear = 1
+	engine_rpm = 900.0
 	damaged_panels.clear()
+	var windshield := get_node_or_null("Windshield")
+	if is_instance_valid(windshield) and windshield.has_method("repair_glass"):
+		windshield.repair_glass()
 	body_mesh.mesh = _base_mesh
 	body_mesh.position = Vector3(0, 0.22, 0)
 	_update_hud()
+
+func _update_powertrain(delta: float, signed_speed: float) -> float:
+	_shift_timer = maxf(0.0, _shift_timer - delta)
+	var ratio := gear_ratios[clampi(current_gear - 1, 0, gear_ratios.size() - 1)]
+	var wheel_rpm := absf(signed_speed) / maxf(wheel_radius, 0.1) * 60.0 / TAU
+	engine_rpm = clampf(900.0 + wheel_rpm * ratio * final_drive, 900.0, redline_rpm)
+	if _shift_timer <= 0.0:
+		if engine_rpm > redline_rpm * 0.91 and current_gear < gear_ratios.size():
+			current_gear += 1
+			_shift_timer = 0.35
+		elif engine_rpm < 1700.0 and current_gear > 1 and absf(signed_speed) > 4.0:
+			current_gear -= 1
+			_shift_timer = 0.25
+		ratio = gear_ratios[clampi(current_gear - 1, 0, gear_ratios.size() - 1)]
+	var torque_curve := clampf(1.0 - absf(engine_rpm - 3600.0) / 8500.0, 0.55, 1.0)
+	return torque_curve * ratio / gear_ratios[0]
+
+func get_gear_label() -> String:
+	return "R" if throttle < -0.15 else str(current_gear)
 
 func reset_vehicle() -> void:
 	repair()
