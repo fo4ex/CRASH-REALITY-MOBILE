@@ -9,3 +9,8 @@ The repository includes an Unreal Engine 5.4 project skeleton, a runtime greybox
 ## Important status
 
 This is an uncompiled development kit, not a finished game or APK. The structural damage solver is an experimental node/beam prototype; it is not BeamNG-grade soft-body physics. The six maps are specifications, not ready-to-play Unreal `.umap` levels. Build and validate in Unreal Engine 5.4 before treating any feature as production-ready.
+
+
+## Body damage prototypes
+
+The project now contains experimental panel-local damage tracking, a procedural-mesh dent component, detachable/breakable part states, and per-window crack/shatter states. These systems expect separately authored collision components and/or supplied panel geometry; they do not yet provide automatic mesh splitting, glass shard simulation, or a complete soft-body solver. See `Docs/PANEL-DAMAGE-TRACKING.md`, `Docs/MESH-DEFORMATION-PROTOTYPE.md`, `Docs/DETACHABLE-VEHICLE-PARTS.md`, and `Docs/GLASS-DAMAGE-PROTOTYPE.md`.
