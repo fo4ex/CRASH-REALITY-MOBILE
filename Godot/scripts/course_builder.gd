@@ -12,8 +12,19 @@ const COURSE_NAMES := [
 
 var course_index := 0
 var _generated: Node3D
+var _surface_noise: NoiseTexture2D
 
 func _ready() -> void:
+	_surface_noise = NoiseTexture2D.new()
+	_surface_noise.width = 256
+	_surface_noise.height = 256
+	_surface_noise.seamless = true
+	var noise := FastNoiseLite.new()
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	noise.frequency = 0.045
+	noise.fractal_octaves = 4
+	noise.fractal_gain = 0.52
+	_surface_noise.noise = noise
 	_build_course()
 
 func next_course() -> void:
@@ -170,7 +181,10 @@ func _add_box(label: String, pos: Vector3, size: Vector3, color: Color, angles: 
 	visual.mesh = mesh
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
-	material.roughness = 0.82
+	material.albedo_texture = _surface_noise
+	material.roughness = 0.86
+	material.uv1_triplanar = true
+	material.uv1_triplanar_sharpness = 4.0
 	visual.material_override = material
 	body.add_child(visual)
 	_generated.add_child(body)
