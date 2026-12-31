@@ -30,7 +30,7 @@ Damage propagation works through the asset's connection graph. If a collection h
 4. Tune `MinimumImpactImpulse`, `StrainPerImpulseUnit`, `MaximumStrainPerImpact`, and `StrainRadiusCm` for the asset scale.
 5. Tune `PropagationDepth` and `PropagationFactor`. Greater depth follows more connection levels; a smaller propagation factor attenuates strain as it travels.
 6. Keep `bUseInternalStrain` disabled for the normal external impact path. Enable it only for gameplay systems that deliberately need internal strain behavior.
-7. Ensure the Geometry Collection has collision enabled and can generate hit notifications.
+7. Ensure the Geometry Collection has collision enabled, is set to simulate physics, and can generate hit notifications.
 8. Bind `OnStructuralStrainApplied` for telemetry, damage UI, or additional effects.
 
 ## Runtime API
@@ -41,7 +41,7 @@ Damage propagation works through the asset's connection graph. If a collection h
 - `GetBoundCollectionCount` reports how many collections are currently bound.
 - `OnStructuralStrainApplied` reports the collection, its ID, the selected piece index, strain and impact location.
 
-Collision callbacks use `FHitResult::Item` as the Geometry Collection piece index. The Blueprint API accepts the collection, piece index, world impact point and impulse magnitude. If an external Blueprint caller does not supply a valid piece index, the component falls back to the collection's root index. For swept hits with zero normal impulse, a coarse momentum estimate is made from the other simulating body's contact-point velocity and mass; use `ApplyImpactToCollection` with a calibrated value when a better impact measurement is available.
+Collision callbacks use `FHitResult::Item` as the Geometry Collection piece index. The owning actor must contain the Geometry Collection component; components on separate child actors need their own controller or an explicit integration. The Blueprint API accepts the collection, piece index, world impact point and impulse magnitude. If an external Blueprint caller does not supply a valid piece index, the component falls back to the collection's root index. For swept hits with zero normal impulse, a coarse momentum estimate is made from the other simulating body's contact-point velocity and mass; use `ApplyImpactToCollection` with a calibrated value when a better impact measurement is available.
 
 ## Relationship to the existing environment-destruction prototype
 
