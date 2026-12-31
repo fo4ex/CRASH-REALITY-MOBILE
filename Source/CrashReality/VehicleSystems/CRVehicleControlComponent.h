@@ -5,10 +5,11 @@
 #include "CRVehicleControlComponent.generated.h"
 
 class UChaosWheeledVehicleMovementComponent;
+class UCRVehicleHandlingDamageComponent;
 
 /**
- * Blueprint-facing, normalized input bridge for an Unreal Chaos wheeled vehicle.
- * Attach to the same actor as the vehicle movement component.
+ * Blueprint-facing input adapter for Chaos vehicles.
+ * Optional handling-damage modifiers reduce drive and steering inputs as components fail.
  */
 UCLASS(ClassGroup=(CrashReality), meta=(BlueprintSpawnableComponent))
 class CRASHREALITY_API UCRVehicleControlComponent : public UActorComponent
@@ -42,7 +43,26 @@ protected:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Crash Reality|Vehicle Control")
     TObjectPtr<UChaosWheeledVehicleMovementComponent> VehicleMovement;
 
-    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Crash Reality|Vehicle Control", meta=(ClampMin="0.0", ClampMax="0.25"))
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Crash Reality|Vehicle Control")
+    TObjectPtr<UCRVehicleHandlingDamageComponent> HandlingDamage;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Vehicle Control")
+    bool bApplyHandlingDamageToInputs = true;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Vehicle Control",
+        meta=(ClampMin="0.0", ClampMax="1.0"))
+    float TireDamageThrottleInfluence = 0.35f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Vehicle Control",
+        meta=(ClampMin="0.0", ClampMax="1.0"))
+    float SteeringDamageInfluence = 0.75f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Vehicle Control",
+        meta=(ClampMin="0.0", ClampMax="1.0"))
+    float SuspensionDamageSteeringInfluence = 0.35f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Crash Reality|Vehicle Control",
+        meta=(ClampMin="0.0", ClampMax="0.25"))
     float SteeringDeadZone = 0.025f;
 
 private:
