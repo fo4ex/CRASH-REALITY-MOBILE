@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=15 format=3]
 
 [ext_resource type="Script" path="res://scripts/vehicle.gd" id="1_vehicle"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="2_camera"]
@@ -6,6 +6,7 @@
 [ext_resource type="Script" path="res://scripts/course_builder.gd" id="4_course"]
 [ext_resource type="Script" path="res://scripts/game_hud.gd" id="5_hud"]
 [ext_resource type="Script" path="res://scripts/detachable_part.gd" id="6_part"]
+[ext_resource type="Script" path="res://scripts/glass_state.gd" id="7_glass"]
 
 [sub_resource type="BoxShape3D" id="CarBodyShape"]
 size = Vector3(1.85, 0.72, 4.0)
@@ -140,6 +141,11 @@ shape = SubResource("BumperShape")
 [node name="BumperVisual" type="MeshInstance3D" parent="Vehicle/RearBumper"]
 mesh = SubResource("BumperMesh")
 material_override = SubResource("TireMaterial")
+
+[node name="Windshield" type="Node3D" parent="Vehicle"]
+position = Vector3(0, 0.58, -1.32)
+rotation = Vector3(0.24, 0, 0)
+script = ExtResource("7_glass")
 
 [node name="Camera3D" type="Camera3D" parent="."]
 position = Vector3(0, 5, 17)
