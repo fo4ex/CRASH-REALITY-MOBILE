@@ -4,7 +4,7 @@ Android vehicle-crash simulation prototype for Unreal Engine 5.4.
 
 ## Current development
 
-The repository now includes a runtime greybox course actor at `Source/CrashReality/Maps/CRTestCourseActor.*`. It can generate six collision-enabled blockout layouts from Unreal's built-in cube mesh. See `Docs/RUNTIME-COURSE-BLOCKOUT.md` for usage and validation notes.
+The repository includes an Unreal Engine 5.4 project skeleton, a runtime greybox course actor that generates six collision-enabled blockout layouts, and an impact-damage component that estimates collision energy and emits Blueprint events. See `Docs/RUNTIME-COURSE-BLOCKOUT.md` and `Docs/IMPACT-DAMAGE-PIPELINE.md` for usage and limitations.
 
 
 ## Important status
