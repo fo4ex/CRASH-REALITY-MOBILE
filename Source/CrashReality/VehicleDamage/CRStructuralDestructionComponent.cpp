@@ -32,15 +32,21 @@ void UCRStructuralDestructionComponent::BindGeometryCollections()
         return;
     }
 
-    if (bAutoDiscoverGeometryCollections && Collections.IsEmpty())
+    if (bAutoDiscoverGeometryCollections)
     {
         TArray<UGeometryCollectionComponent*> FoundCollections;
         Owner->GetComponents<UGeometryCollectionComponent>(FoundCollections);
 
         for (int32 Index = 0; Index < FoundCollections.Num(); ++Index)
         {
+            UGeometryCollectionComponent* FoundCollection = FoundCollections[Index];
+            if (!IsValid(FoundCollection) || FindBinding(FoundCollection))
+            {
+                continue;
+            }
+
             FCRStructuralCollectionBinding Binding;
-            Binding.Collection = FoundCollections[Index];
+            Binding.Collection = FoundCollection;
             Binding.CollectionId = FName(*FString::Printf(
                 TEXT("GeometryCollection_%d"), Index));
             Collections.Add(Binding);
@@ -132,14 +138,13 @@ void UCRStructuralDestructionComponent::HandleGeometryCollectionHit(
             OtherComponent->GetPhysicsLinearVelocityAtPoint(Hit.ImpactPoint);
         ImpactImpulseMagnitude =
             FMath::Max(1.0f, OtherComponent->GetMass())
-            * ContactVelocity.Size() * 0.01f;
+            * ContactVelocity.Size();
     }
 
     ApplyImpactToCollection(
         Collection,
         Hit.Item,
         Hit.ImpactPoint,
-        Hit.ImpactNormal,
         ImpactImpulseMagnitude);
 }
 
@@ -147,7 +152,6 @@ bool UCRStructuralDestructionComponent::ApplyImpactToCollection(
     UGeometryCollectionComponent* Collection,
     int32 ItemIndex,
     FVector WorldImpactPoint,
-    FVector ImpactNormal,
     float ImpactImpulseMagnitude)
 {
     const FCRStructuralCollectionBinding* Binding = FindBinding(Collection);
