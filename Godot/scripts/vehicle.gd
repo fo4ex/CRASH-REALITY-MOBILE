@@ -30,6 +30,13 @@ func set_controls(accel: float, steering: float, brake: bool) -> void:
 	braking = brake
 
 func _physics_process(_delta: float) -> void:
+	# Keyboard/gamepad fallback for desktop testing; mobile touch controls are a later stage.
+	if not Input.is_action_pressed("ui_up") and not Input.is_action_pressed("ui_down"):
+		throttle = 0.0
+	else:
+		throttle = Input.get_axis("ui_down", "ui_up")
+	steer = Input.get_axis("ui_left", "ui_right")
+	braking = Input.is_action_pressed("ui_accept")
 	var forward := -global_transform.basis.z
 	var forward_speed := linear_velocity.dot(forward)
 	if absf(forward_speed) < max_speed:
