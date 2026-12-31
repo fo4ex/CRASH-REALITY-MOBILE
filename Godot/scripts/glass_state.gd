@@ -7,6 +7,7 @@ enum State { INTACT, CRACKED, SHATTERED }
 @export var shatter_threshold := 16.0
 var state := State.INTACT
 var cracked_visual: Node3D
+var glass_visual: MeshInstance3D
 var shards: Array[Node3D] = []
 var _shard_parents: Dictionary = {}
 var _shard_transforms: Dictionary = {}
@@ -23,17 +24,18 @@ func apply_impact(speed: float, impulse_direction: Vector3) -> void:
 			cracked_visual.visible = true
 
 func _build_windshield() -> void:
-	var glass := MeshInstance3D.new()
-	glass.name = "GlassSurface"
+	glass_visual = MeshInstance3D.new()
+	glass_visual.name = "GlassSurface"
 	var quad := QuadMesh.new()
 	quad.size = glass_size
-	glass.mesh = quad
+	glass_visual.mesh = quad
 	var glass_material := StandardMaterial3D.new()
 	glass_material.albedo_color = Color(0.26,0.62,0.78,0.30)
 	glass_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass_material.roughness = 0.18
-	glass.material_override = glass_material
-	add_child(glass)
+	glass_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass_visual.material_override = glass_material
+	add_child(glass_visual)
 
 	cracked_visual = Node3D.new()
 	cracked_visual.name = "CrackedOverlay"
@@ -80,6 +82,8 @@ func _shatter(direction: Vector3) -> void:
 	state = State.SHATTERED
 	if is_instance_valid(cracked_visual):
 		cracked_visual.visible = false
+	if is_instance_valid(glass_visual):
+		glass_visual.visible = false
 	for shard in shards:
 		var scene_root := get_tree().current_scene
 		if is_instance_valid(scene_root):
@@ -93,6 +97,8 @@ func repair_glass() -> void:
 	state = State.INTACT
 	if is_instance_valid(cracked_visual):
 		cracked_visual.visible = false
+	if is_instance_valid(glass_visual):
+		glass_visual.visible = true
 	for shard in shards:
 		if not is_instance_valid(shard):
 			continue
