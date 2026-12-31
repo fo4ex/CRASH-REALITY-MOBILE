@@ -4,6 +4,7 @@
 #include "Components/ActorComponent.h"
 #include "CRVehicleHandlingDamageComponent.generated.h"
 
+class UChaosWheeledVehicleMovementComponent;
 class UPrimitiveComponent;
 
 USTRUCT(BlueprintType)
@@ -14,13 +15,41 @@ struct FCRVehicleCornerDamageSlot
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
     FName CornerId = NAME_None;
 
-    // Enable on the front axle corners so steering health is averaged from those wheels only.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
     bool bSteeringAxle = false;
 
-    // Assign the wheel's collision primitive for this corner in the vehicle Blueprint.
+    // Chaos wheel index is the index in the vehicle's Wheel Setups array.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="-1"))
+    int32 ChaosWheelIndex = INDEX_NONE;
+
+    // Optional collision primitive for impact-event binding.
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
     TObjectPtr<UPrimitiveComponent> WheelCollision = nullptr;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0"))
+    float BaseFrictionMultiplier = 1.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0"))
+    float BaseMaxSteerAngleDegrees = 0.0f;
+
+    // Enable only after copying the matching wheel's suspension values from its Chaos wheel setup.
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
+    bool bApplySuspensionDamageToChaos = false;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0"))
+    float BaseSuspensionRate = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0"))
+    float BaseSuspensionDamping = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
+    float BaseSuspensionPreload = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0"))
+    float BaseSuspensionMaxRaise = 0.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0"))
+    float BaseSuspensionMaxDrop = 0.0f;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Crash Reality|Handling")
     float TireHealth01 = 1.0f;
@@ -59,6 +88,21 @@ public:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0"))
     float MinimumImpactSpeedCmPerSecond = 180.0f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float MinimumTireFrictionScale = 0.12f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float MinimumSuspensionSpringScale = 0.20f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float MinimumSuspensionDampingScale = 0.10f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling", meta=(ClampMin="0.0", ClampMax="1.0"))
+    float MinimumSteeringAngleScale = 0.15f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
+    TObjectPtr<UChaosWheeledVehicleMovementComponent> VehicleMovement = nullptr;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Handling")
     TArray<FCRVehicleCornerDamageSlot> Corners;
@@ -104,4 +148,5 @@ private:
     FCRVehicleCornerDamageSlot* FindCornerById(FName CornerId);
     const FCRVehicleCornerDamageSlot* FindCornerById(FName CornerId) const;
     void UnbindWheelCollisionComponents();
+    void ApplyCornerDamageToChaos(FCRVehicleCornerDamageSlot& Corner);
 };
