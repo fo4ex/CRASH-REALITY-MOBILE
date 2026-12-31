@@ -38,14 +38,15 @@ func _rebuild_controls() -> void:
 	_throttle = 0.0
 	_brake = false
 	var screen := get_viewport_rect().size
+	var brake_rect := Rect2(screen.x * 0.61, screen.y * 0.68, screen.x * 0.13, screen.y * 0.23)
+	var gas_rect := Rect2(screen.x * 0.78, screen.y * 0.62, screen.x * 0.16, screen.y * 0.29)
 	for p in _touches.values():
-		if p.x < screen.x * 0.42:
+		if p.x < screen.x * 0.42 and p.y > screen.y * 0.52:
 			_steer = clampf((p.x / (screen.x * 0.42) - 0.5) * 2.0, -1.0, 1.0)
-		elif p.y > screen.y * 0.52:
-			if p.x > screen.x * 0.78:
-				_throttle = 1.0
-			else:
-				_brake = true
+		elif gas_rect.has_point(p):
+			_throttle = 1.0
+		elif brake_rect.has_point(p):
+			_brake = true
 	if is_instance_valid(vehicle):
 		vehicle.set_controls(_throttle, _steer, _brake)
 	queue_redraw()
