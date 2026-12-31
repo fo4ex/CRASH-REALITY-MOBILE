@@ -39,8 +39,6 @@ struct FCRStructuralCollectionBinding
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Structural Destruction")
     bool bUseInternalStrain = false;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Crash Reality|Structural Destruction")
-    bool bApplyBreakingVelocity = true;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(
@@ -73,8 +71,7 @@ public:
 
     UFUNCTION(BlueprintCallable, Category="Crash Reality|Structural Destruction")
     bool ApplyImpactToCollection(UGeometryCollectionComponent* Collection,
-        int32 ItemIndex, FVector WorldImpactPoint, FVector ImpactNormal,
-        float ImpactImpulseMagnitude);
+        int32 ItemIndex, FVector WorldImpactPoint, float ImpactImpulseMagnitude);
 
     UFUNCTION(BlueprintCallable, Category="Crash Reality|Structural Destruction")
     bool ApplyStrainToCollection(UGeometryCollectionComponent* Collection,
