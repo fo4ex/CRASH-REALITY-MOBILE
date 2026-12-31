@@ -137,13 +137,12 @@ void UCRVehicleHandlingDamageComponent::ApplyImpactToCorner(
         ImpactEnergyJoules / FMath::Max(1.0f, EnergyForFullSteeringDamageJoules),
         0.0f, 1.0f);
 
-    Corner->TireHealth01 *= (1.0f - TireDamage);
-    Corner->SuspensionHealth01 *= (1.0f - SuspensionDamage);
-    Corner->SteeringHealth01 *= (1.0f - SteeringDamage);
-
-    Corner->TireHealth01 = FMath::Clamp(Corner->TireHealth01, 0.0f, 1.0f);
-    Corner->SuspensionHealth01 = FMath::Clamp(Corner->SuspensionHealth01, 0.0f, 1.0f);
-    Corner->SteeringHealth01 = FMath::Clamp(Corner->SteeringHealth01, 0.0f, 1.0f);
+    Corner->TireHealth01 = FMath::Clamp(
+        Corner->TireHealth01 * (1.0f - TireDamage), 0.0f, 1.0f);
+    Corner->SuspensionHealth01 = FMath::Clamp(
+        Corner->SuspensionHealth01 * (1.0f - SuspensionDamage), 0.0f, 1.0f);
+    Corner->SteeringHealth01 = FMath::Clamp(
+        Corner->SteeringHealth01 * (1.0f - SteeringDamage), 0.0f, 1.0f);
 
     OnCornerDamage.Broadcast(
         CornerId,
@@ -172,6 +171,65 @@ bool UCRVehicleHandlingDamageComponent::GetCornerDamage(
     SuspensionDamage01 = 1.0f - Corner->SuspensionHealth01;
     SteeringDamage01 = 1.0f - Corner->SteeringHealth01;
     return true;
+}
+
+float UCRVehicleHandlingDamageComponent::GetAverageTireHealth01() const
+{
+    if (Corners.IsEmpty())
+    {
+        return 1.0f;
+    }
+
+    float TotalHealth = 0.0f;
+    int32 Count = 0;
+    for (const FCRVehicleCornerDamageSlot& Corner : Corners)
+    {
+        if (Corner.CornerId.IsNone())
+        {
+            continue;
+        }
+
+        TotalHealth += FMath::Clamp(Corner.TireHealth01, 0.0f, 1.0f);
+        ++Count;
+    }
+
+    return Count > 0 ? TotalHealth / static_cast<float>(Count) : 1.0f;
+}
+
+float UCRVehicleHandlingDamageComponent::GetAverageSuspensionHealth01() const
+{
+    float TotalHealth = 0.0f;
+    int32 Count = 0;
+    for (const FCRVehicleCornerDamageSlot& Corner : Corners)
+    {
+        if (!Corner.bSteeringAxle || Corner.CornerId.IsNone())
+        {
+            continue;
+        }
+
+        TotalHealth += FMath::Clamp(Corner.SuspensionHealth01, 0.0f, 1.0f);
+        ++Count;
+    }
+
+    return Count > 0 ? TotalHealth / static_cast<float>(Count) : 1.0f;
+}
+
+float UCRVehicleHandlingDamageComponent::GetAverageSteeringHealth01() const
+{
+    float TotalHealth = 0.0f;
+    int32 Count = 0;
+    for (const FCRVehicleCornerDamageSlot& Corner : Corners)
+    {
+        if (!Corner.bSteeringAxle || Corner.CornerId.IsNone())
+        {
+            continue;
+        }
+
+        TotalHealth += FMath::Clamp(Corner.SteeringHealth01, 0.0f, 1.0f);
+        ++Count;
+    }
+
+    return Count > 0 ? TotalHealth / static_cast<float>(Count) : 1.0f;
 }
 
 bool UCRVehicleHandlingDamageComponent::ResetCorner(FName CornerId)
