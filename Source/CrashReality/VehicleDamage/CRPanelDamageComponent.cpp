@@ -1,69 +1,61 @@
-#include "CRPanelDamageComponent.h"
+#include "VehicleDamage/CRPanelDamageComponent.h"
+#include "Components/PrimitiveComponent.h"
+#include "GameFramework/Actor.h"
 
-UCRPanelDamageComponent::UCRPanelDamageComponent()
+UCRPanelDamageComponent::UCRPanelDamageComponent() { PrimaryComponentTick.bCanEverTick = false; }
+
+void UCRPanelDamageComponent::BeginPlay()
 {
-    PrimaryComponentTick.bCanEverTick = false;
-
-    for (uint8 Value = static_cast<uint8>(ECRVehiclePanel::FrontBumper);
-         Value <= static_cast<uint8>(ECRVehiclePanel::Windshield); ++Value)
+    Super::BeginPlay();
+    AActor* Owner = GetOwner();
+    if (!Owner) return;
+    TArray<UPrimitiveComponent*> Primitives;
+    Owner->GetComponents<UPrimitiveComponent>(Primitives);
+    for (UPrimitiveComponent* Primitive : Primitives)
     {
-        FCRPanelDamage Entry;
-        Entry.Panel = static_cast<ECRVehiclePanel>(Value);
-        Entry.Damage = 0.0f;
-        Panels.Add(Entry);
-    }
-}
-
-int32 UCRPanelDamageComponent::FindPanelIndex(ECRVehiclePanel Panel) const
-{
-    return Panels.IndexOfByPredicate(
-        [Panel](const FCRPanelDamage& Entry) { return Entry.Panel == Panel; });
-}
-
-void UCRPanelDamageComponent::ApplyPanelDamage(ECRVehiclePanel Panel, float DamageAmount)
-{
-    const int32 Index = FindPanelIndex(Panel);
-    if (!Panels.IsValidIndex(Index) || DamageAmount <= 0.0f)
-    {
-        return;
-    }
-
-    FCRPanelDamage& Entry = Panels[Index];
-    const float UpdatedDamage = FMath::Clamp(Entry.Damage + DamageAmount, 0.0f, 1.0f);
-
-    if (!FMath::IsNearlyEqual(UpdatedDamage, Entry.Damage))
-    {
-        Entry.Damage = UpdatedDamage;
-        OnPanelDamageChanged.Broadcast(Panel, Entry.Damage);
-    }
-}
-
-void UCRPanelDamageComponent::RepairPanel(ECRVehiclePanel Panel)
-{
-    const int32 Index = FindPanelIndex(Panel);
-    if (!Panels.IsValidIndex(Index) || FMath::IsNearlyZero(Panels[Index].Damage))
-    {
-        return;
-    }
-
-    Panels[Index].Damage = 0.0f;
-    OnPanelDamageChanged.Broadcast(Panel, 0.0f);
-}
-
-void UCRPanelDamageComponent::RepairAllPanels()
-{
-    for (FCRPanelDamage& Entry : Panels)
-    {
-        if (!FMath::IsNearlyZero(Entry.Damage))
+        if (Primitive)
         {
-            Entry.Damage = 0.0f;
-            OnPanelDamageChanged.Broadcast(Entry.Panel, 0.0f);
+            Primitive->SetNotifyRigidBodyCollision(true);
+            Primitive->OnComponentHit.AddDynamic(this, &UCRPanelDamageComponent::HandleComponentHit);
         }
     }
 }
 
-float UCRPanelDamageComponent::GetPanelDamage(ECRVehiclePanel Panel) const
+int32 UCRPanelDamageComponent::FindZoneIndex(FName ZoneId) const
 {
-    const int32 Index = FindPanelIndex(Panel);
-    return Panels.IsValidIndex(Index) ? Panels[Index].Damage : 0.0f;
+    return Zones.IndexOfByPredicate([ZoneId](const FCRPanelDamageZone& Zone) { return Zone.ZoneId == ZoneId; });
+}
+
+float UCRPanelDamageComponent::GetZoneDamage(FName ZoneId) const
+{
+    const int32 Index = FindZoneIndex(ZoneId);
+    return Index != INDEX_NONE ? Zones[Index].Damage : 0.0f;
+}
+
+void UCRPanelDamageComponent::ResetAllDamage()
+{
+    for (FCRPanelDamageZone& Zone : Zones)
+    {
+        Zone.Damage = 0.0f;
+        OnPanelDamageChanged.Broadcast(Zone.ZoneId, Zone.Damage, FVector::ZeroVector);
+    }
+}
+
+void UCRPanelDamageComponent::HandleComponentHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComponent, FVector NormalImpulse, const FHitResult& Hit)
+{
+    if (!HitComponent || OtherActor == GetOwner()) return;
+    const FString Prefix(TEXT("CRZone_"));
+    for (const FName& Tag : HitComponent->ComponentTags)
+    {
+        const FString TagText = Tag.ToString();
+        if (!TagText.StartsWith(Prefix)) continue;
+        const FName ZoneId(*TagText.RightChop(Prefix.Len()));
+        const int32 Index = FindZoneIndex(ZoneId);
+        if (Index == INDEX_NONE) continue;
+        FCRPanelDamageZone& Zone = Zones[Index];
+        const float AddedDamage = FMath::Clamp(NormalImpulse.Size() / FMath::Max(Zone.FullDamageImpulse, 1.0f), 0.0f, 0.65f);
+        Zone.Damage = FMath::Clamp(Zone.Damage + AddedDamage, 0.0f, 1.0f);
+        OnPanelDamageChanged.Broadcast(Zone.ZoneId, Zone.Damage, Hit.ImpactPoint);
+        return;
+    }
 }
