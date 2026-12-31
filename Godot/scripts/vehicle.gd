@@ -64,7 +64,7 @@ func set_controls(accel: float, steering_value: float, brake_value: bool) -> voi
 func _physics_process(delta: float) -> void:
 	var effective_throttle := throttle
 	var effective_steer := steer_input
-	var effective_brake := braking
+	var effective_brake := braking or Input.is_action_pressed("ui_accept")	
 	var key_throttle := Input.get_axis("ui_down", "ui_up")
 	var key_steer := Input.get_axis("ui_left", "ui_right")
 	if absf(key_throttle) > 0.01:
@@ -114,6 +114,8 @@ func _physics_process(delta: float) -> void:
 			var forward_speed := point_velocity.dot(tire_forward)
 			var lateral_force := -lateral_speed * lateral_stiffness
 			var longitudinal_force := drive_per_wheel
+			if Input.is_action_pressed("ui_cancel"):
+				longitudinal_force -= signf(forward_speed) * minf(brake_per_wheel * 1.35, absf(forward_speed) * 1200.0)
 			if effective_brake:
 				longitudinal_force -= signf(forward_speed) * minf(brake_per_wheel, absf(forward_speed) * 900.0)
 			else:
