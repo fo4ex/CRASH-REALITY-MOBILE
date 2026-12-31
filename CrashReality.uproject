@@ -8,6 +8,8 @@
   ],
   "Plugins": [
     { "Name": "ChaosVehiclesPlugin", "Enabled": true },
+    { "Name": "ChaosSolverPlugin", "Enabled": true },
+    { "Name": "GeometryCollectionPlugin", "Enabled": true },
     { "Name": "EnhancedInput", "Enabled": true },
     { "Name": "Niagara", "Enabled": true },
     { "Name": "ProceduralMeshComponent", "Enabled": true }
