@@ -76,7 +76,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p build
-          .tools/godot --headless --path Godot --export-debug "Android" build/CRASH_REALITY_MOBILE-debug.apk
+          .tools/godot --headless --path Godot --export-debug "Android" ../build/CRASH_REALITY_MOBILE-debug.apk
           test -s build/CRASH_REALITY_MOBILE-debug.apk
 
       - name: Upload APK
