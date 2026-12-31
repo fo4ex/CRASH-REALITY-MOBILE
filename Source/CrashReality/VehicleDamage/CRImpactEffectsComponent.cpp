@@ -204,7 +204,7 @@ void UCRImpactEffectsComponent::ApplyEnvironmentImpulse(
         FCollisionShape::MakeSphere(Radius),
         QueryParams);
 
-    TSet<TWeakObjectPtr<AActor>> AffectedActors;
+    TSet<AActor*> AffectedActors;
     for (const FOverlapResult& Overlap : Overlaps)
     {
         UPrimitiveComponent* Primitive = Overlap.GetComponent();
