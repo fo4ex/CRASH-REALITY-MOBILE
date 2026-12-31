@@ -31,7 +31,7 @@ This is greybox geometry, not finished environment art. Most walls, buildings an
 ## Suggested validation
 1. Add the actor class to an Unreal level.
 2. Change Layout through all six enum values and confirm geometry regenerates.
-3. Hit the sample breakable prop and verify health, fragment release and cleanup.
+3. Hit the sample breakable prop and verify health, fragment release and cleanup. Change the layout at runtime and confirm old debris/timers are cleared before the new sample prop is bound.
 4. Verify collision and fragment physics with a test pawn/vehicle.
 5. Check actor construction repeatedly for duplicate components or editor warnings.
 6. Profile collision and debris draw/physics cost on the target Android device before adding detail.
