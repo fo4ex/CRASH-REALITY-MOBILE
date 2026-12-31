@@ -32,7 +32,7 @@ This component provides the mark-generation API but does not yet detect tire sli
 
 ## Environment reaction
 
-For high-energy impacts, the component overlaps nearby objects on the PhysicsBody object channel and applies one radial impulse per affected actor. Nearby objects must have a simulating primitive body and be configured to respond to physics impulses. This is a simple gameplay reaction, not a full destruction/fracture system.
+For high-energy impacts, the component overlaps nearby objects on the PhysicsBody object channel and applies one mass-aware radial impulse per affected actor. Nearby objects must have a simulating primitive body and be configured to respond to physics impulses. This is a simple gameplay reaction, not a full destruction/fracture system.
 
 ## Events
 
