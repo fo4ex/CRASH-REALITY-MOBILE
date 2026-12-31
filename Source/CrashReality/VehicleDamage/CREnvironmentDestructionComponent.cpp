@@ -56,9 +56,10 @@ void UCREnvironmentDestructionComponent::BindDestructibleTargets()
                 this, &UCREnvironmentDestructionComponent::HandleTargetHit);
         }
 
-        Target.CurrentHealth = FMath::Clamp(
-            Target.CurrentHealth > 0.0f ? Target.CurrentHealth : Target.MaximumHealth,
-            0.0f, FMath::Max(1.0f, Target.MaximumHealth));
+        const float SafeMaximumHealth = FMath::Max(1.0f, Target.MaximumHealth);
+        Target.CurrentHealth = Target.State == ECREnvironmentPropState::Intact
+            ? SafeMaximumHealth
+            : FMath::Clamp(Target.CurrentHealth, 0.0f, SafeMaximumHealth);
 
         for (FCREnvironmentFragment& FragmentEntry : Target.Fragments)
         {
