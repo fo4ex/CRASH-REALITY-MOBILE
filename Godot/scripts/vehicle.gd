@@ -24,6 +24,7 @@ var damaged_panels: Dictionary = {}
 var _steering_angle := 0.0
 var _last_impact_ms := 0
 var _base_mesh: Mesh
+var _spawn_transform: Transform3D
 
 @onready var body_mesh: MeshInstance3D = $BodyMesh
 @onready var damage_label: Label3D = $DamageLabel
@@ -40,6 +41,7 @@ func _ready() -> void:
 	max_contacts_reported = 16
 	continuous_cd = true
 	_base_mesh = body_mesh.mesh
+	_spawn_transform = global_transform
 	body_entered.connect(_on_body_entered)
 	for ray in wheel_rays:
 		ray.enabled = true
@@ -96,8 +98,6 @@ func _physics_process(delta: float) -> void:
 		visual.position.y = -suspension_length
 		visual.rotation.z = _steering_angle if index < 2 else 0.0
 		visual.rotate_object_local(Vector3.RIGHT, -speed * delta / maxf(wheel_radius, 0.1))
-		if body_health < 70.0:
-			ray.set_collision_mask_value(1, true)
 
 	if absf(speed) > max_speed:
 		apply_central_force(-forward * signf(speed) * (absf(speed) - max_speed) * mass * 3.0)
@@ -181,6 +181,13 @@ func repair() -> void:
 	body_mesh.mesh = _base_mesh
 	body_mesh.position = Vector3(0, 0.22, 0)
 	_update_hud()
+
+func reset_vehicle() -> void:
+	repair()
+	global_transform = _spawn_transform
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	sleeping = false
 
 func get_speed_kmh() -> int:
 	return roundi(linear_velocity.length() * 3.6)
