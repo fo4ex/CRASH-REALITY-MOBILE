@@ -1,4 +1,4 @@
-[gd_scene load_steps=15 format=3]
+[gd_scene load_steps=26 format=3]
 
 [ext_resource type="Script" path="res://scripts/vehicle.gd" id="1_vehicle"]
 [ext_resource type="Script" path="res://scripts/follow_camera.gd" id="2_camera"]
@@ -7,6 +7,50 @@
 [ext_resource type="Script" path="res://scripts/game_hud.gd" id="5_hud"]
 [ext_resource type="Script" path="res://scripts/detachable_part.gd" id="6_part"]
 [ext_resource type="Script" path="res://scripts/glass_state.gd" id="7_glass"]
+
+
+[sub_resource type="BoxMesh" id="HoodMesh"]
+size = Vector3(1.68, 0.30, 1.18)
+
+[sub_resource type="BoxMesh" id="CabinMesh"]
+size = Vector3(1.42, 0.62, 1.62)
+
+[sub_resource type="BoxMesh" id="RoofMesh"]
+size = Vector3(1.30, 0.12, 1.16)
+
+[sub_resource type="BoxMesh" id="TrunkMesh"]
+size = Vector3(1.62, 0.28, 0.78)
+
+[sub_resource type="BoxMesh" id="SidePanelMesh"]
+size = Vector3(0.10, 0.42, 1.24)
+
+[sub_resource type="BoxMesh" id="GlassMesh"]
+size = Vector3(1.24, 0.42, 0.08)
+
+[sub_resource type="BoxMesh" id="LampMesh"]
+size = Vector3(0.34, 0.12, 0.08)
+
+[sub_resource type="CylinderMesh" id="RimMesh"]
+top_radius = 0.21
+bottom_radius = 0.21
+height = 0.255
+radial_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="GlassMaterial"]
+albedo_color = Color(0.035, 0.10, 0.15, 1)
+metallic = 0.25
+roughness = 0.16
+
+[sub_resource type="StandardMaterial3D" id="ChromeMaterial"]
+albedo_color = Color(0.55, 0.60, 0.67, 1)
+metallic = 0.82
+roughness = 0.22
+
+[sub_resource type="StandardMaterial3D" id="LampMaterial"]
+albedo_color = Color(0.92, 0.96, 1, 1)
+emission_enabled = true
+emission = Color(0.8, 0.9, 1, 1)
+emission_energy_multiplier = 1.4
 
 [sub_resource type="BoxShape3D" id="CarBodyShape"]
 size = Vector3(1.85, 0.72, 4.0)
@@ -65,6 +109,100 @@ shape = SubResource("CarBodyShape")
 position = Vector3(0, 0.25, 0)
 mesh = SubResource("CarBodyMesh")
 material_override = SubResource("BodyMaterial")
+
+
+[node name="Hood" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0, 0.53, -1.22)
+mesh = SubResource("HoodMesh")
+material_override = SubResource("BodyMaterial")
+
+[node name="Cabin" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0, 0.91, -0.12)
+mesh = SubResource("CabinMesh")
+material_override = SubResource("BodyMaterial")
+
+[node name="Roof" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0, 1.28, -0.12)
+mesh = SubResource("RoofMesh")
+material_override = SubResource("BodyMaterial")
+
+[node name="Trunk" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0, 0.52, 1.42)
+mesh = SubResource("TrunkMesh")
+material_override = SubResource("BodyMaterial")
+
+[node name="LeftDoor" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(-0.88, 0.66, 0.18)
+mesh = SubResource("SidePanelMesh")
+material_override = SubResource("BodyMaterial")
+
+[node name="RightDoor" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0.88, 0.66, 0.18)
+mesh = SubResource("SidePanelMesh")
+material_override = SubResource("BodyMaterial")
+
+[node name="WindshieldVisual" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0, 1.02, -0.94)
+rotation = Vector3(0.34, 0, 0)
+mesh = SubResource("GlassMesh")
+material_override = SubResource("GlassMaterial")
+
+[node name="RearWindowVisual" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0, 1.02, 0.70)
+rotation = Vector3(-0.34, 0, 0)
+mesh = SubResource("GlassMesh")
+material_override = SubResource("GlassMaterial")
+
+[node name="WheelRim" type="MeshInstance3D" parent="Vehicle/WheelFL/VisualWheel"]
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("RimMesh")
+material_override = SubResource("ChromeMaterial")
+
+[node name="WheelRim" type="MeshInstance3D" parent="Vehicle/WheelFR/VisualWheel"]
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("RimMesh")
+material_override = SubResource("ChromeMaterial")
+
+[node name="WheelRim" type="MeshInstance3D" parent="Vehicle/WheelRL/VisualWheel"]
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("RimMesh")
+material_override = SubResource("ChromeMaterial")
+
+[node name="WheelRim" type="MeshInstance3D" parent="Vehicle/WheelRR/VisualWheel"]
+rotation = Vector3(0, 0, 1.5708)
+mesh = SubResource("RimMesh")
+material_override = SubResource("ChromeMaterial")
+
+[node name="VehicleLights" type="Node3D" parent="Vehicle"]
+visible = false
+
+[node name="HeadlightLeft" type="SpotLight3D" parent="Vehicle/VehicleLights"]
+position = Vector3(-0.58, 0.42, -2.02)
+rotation = Vector3(-0.12, 0, 0)
+light_color = Color(0.82, 0.9, 1, 1)
+light_energy = 2.8
+spot_range = 34.0
+spot_angle = 32.0
+shadow_enabled = true
+
+[node name="HeadlightRight" type="SpotLight3D" parent="Vehicle/VehicleLights"]
+position = Vector3(0.58, 0.42, -2.02)
+rotation = Vector3(-0.12, 0, 0)
+light_color = Color(0.82, 0.9, 1, 1)
+light_energy = 2.8
+spot_range = 34.0
+spot_angle = 32.0
+shadow_enabled = true
+
+[node name="HeadlampLeftVisual" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(-0.58, 0.49, -2.02)
+mesh = SubResource("LampMesh")
+material_override = SubResource("LampMaterial")
+
+[node name="HeadlampRightVisual" type="MeshInstance3D" parent="Vehicle"]
+position = Vector3(0.58, 0.49, -2.02)
+mesh = SubResource("LampMesh")
+material_override = SubResource("LampMaterial")
 
 [node name="DamageLabel" type="Label3D" parent="Vehicle"]
 position = Vector3(0, 0.95, 0)
@@ -175,3 +313,5 @@ script = ExtResource("5_hud")
 vehicle_path = NodePath("../Vehicle")
 course_path = NodePath("../CourseBuilder")
 camera_path = NodePath("../Camera3D")
+lights_path = NodePath("../Vehicle/VehicleLights")
+sun_path = NodePath("../DirectionalLight3D")
