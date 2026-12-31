@@ -31,6 +31,9 @@ struct FCRGlassShardPart
 
     UPROPERTY(Transient)
     FTransform OriginalRelativeTransform = FTransform::Identity;
+
+    UPROPERTY(Transient)
+    FTransform OriginalWorldTransform = FTransform::Identity;
 };
 
 USTRUCT(BlueprintType)
