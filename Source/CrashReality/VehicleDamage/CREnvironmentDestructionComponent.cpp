@@ -46,6 +46,16 @@ void UCREnvironmentDestructionComponent::EndPlay(
 
 void UCREnvironmentDestructionComponent::BindDestructibleTargets()
 {
+    // Construction scripts may regenerate a course at runtime; discard old debris timers.
+    if (GetWorld())
+    {
+        for (const TPair<FName, FTimerHandle>& Entry : CleanupTimers)
+        {
+            GetWorld()->GetTimerManager().ClearTimer(Entry.Value);
+        }
+    }
+    CleanupTimers.Empty();
+
     for (FCREnvironmentDestructibleTarget& Target : Targets)
     {
         UPrimitiveComponent* Main = Target.MainComponent.Get();
